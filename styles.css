@@ -1916,3 +1916,288 @@ table.resp-table th {
   max-height: 360px;
   overflow-y: auto;
 }
+
+
+/* =========================================================
+   Colorful Design Upgrades + 36 Field Palette + Google Gate
+   ========================================================= */
+
+body {
+  background:
+    radial-gradient(circle at 8% 4%, rgba(99, 102, 241, 0.08), transparent 28%),
+    radial-gradient(circle at 92% 10%, rgba(236, 72, 153, 0.07), transparent 28%),
+    radial-gradient(circle at 50% 96%, rgba(16, 185, 129, 0.07), transparent 32%),
+    var(--bg);
+}
+
+.hero-banner {
+  background: linear-gradient(125deg, #312e81 0%, #4f46e5 42%, #7c3aed 74%, #ec4899 100%);
+}
+
+/* Google Auth Pill in Topbar */
+.auth-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.auth-pill:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.auth-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* Colorful 36-Field Palette in Builder */
+.add-q-bar {
+  margin-top: 1.15rem;
+  background: linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, var(--primary-soft) 35%, var(--surface)) 100%);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.palette-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.palette-count-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #4f46e5, #ec4899);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.palette-group {
+  margin-bottom: 0.95rem;
+}
+
+.palette-group:last-child {
+  margin-bottom: 0;
+}
+
+.palette-group-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--pg-color, var(--primary));
+  margin-bottom: 0.5rem;
+}
+
+.palette-group-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pg-color, var(--primary));
+}
+
+.q-pill-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.44rem 0.78rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--pill-color, var(--primary)) 26%, var(--border));
+  background: color-mix(in srgb, var(--pill-color, var(--primary)) 9%, var(--surface));
+  color: var(--text);
+  font-size: 0.79rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.q-pill-color svg {
+  width: 14px;
+  height: 14px;
+  color: var(--pill-color, var(--primary));
+}
+
+.q-pill-color:hover {
+  background: var(--pill-color, var(--primary));
+  border-color: var(--pill-color, var(--primary));
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--pill-color, var(--primary)) 32%, transparent);
+}
+
+.q-pill-color:hover svg {
+  color: #fff;
+}
+
+/* Question Card Colorful Left Accent */
+.q-card {
+  border-left: 4px solid var(--q-accent, var(--builder-accent, var(--primary)));
+}
+
+/* Google Sign-In Gate Card */
+.google-gate-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 6px solid #4285f4;
+  border-radius: var(--radius-lg);
+  padding: 2.25rem 1.75rem;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+}
+
+.google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.8rem 1.5rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  color: #1f2937;
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.16s ease;
+}
+
+.google-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: #4285f4;
+}
+
+.verified-google-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.12), rgba(14, 165, 233, 0.1));
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  margin-bottom: 1rem;
+}
+
+/* Heart Rating, Thumbs, Slider, Tag Chips, Signature Pad */
+.heart-btn.active {
+  background: #fce7f3;
+  border-color: #ec4899;
+  color: #ec4899;
+  transform: scale(1.08);
+}
+
+.tag-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tag-chip {
+  padding: 0.48rem 0.9rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tag-chip.active {
+  background: var(--form-accent, var(--primary));
+  border-color: var(--form-accent, var(--primary));
+  color: #fff;
+}
+
+.likert-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 0.45rem;
+}
+
+.likert-btn {
+  padding: 0.65rem 0.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.likert-btn.active {
+  background: var(--form-accent, var(--primary));
+  border-color: var(--form-accent, var(--primary));
+  color: #fff;
+}
+
+.range-slider {
+  width: 100%;
+  accent-color: var(--form-accent, var(--primary));
+  height: 8px;
+  cursor: pointer;
+}
+
+.sig-canvas {
+  width: 100%;
+  height: 150px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--border-strong);
+  background: #fff;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.section-divider-card {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--form-accent, var(--primary)) 12%, var(--surface)), var(--surface));
+  border-left: 5px solid var(--form-accent, var(--primary));
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0 0.85rem;
+}
+
+.tracked-link-box {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.rank-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  margin-bottom: 0.45rem;
+  font-weight: 600;
+}

@@ -1,5 +1,12 @@
-// Firebase Real-time Connection for Universal Survey Engine (preserves sni-org-in)
+// Firebase Real-time Connection + Google Authentication for Survey Zone (sni-org-in)
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   getFirestore,
   collection,
@@ -28,6 +35,29 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
+export const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export async function signInWithGoogle() {
+  const result = await signInWithPopup(auth, googleProvider);
+  return result.user;
+}
+
+export async function signOutGoogle() {
+  await signOut(auth);
+}
+
+export function subscribeAuth(callback) {
+  return onAuthStateChanged(auth, (user) => {
+    callback(user ? {
+      uid: user.uid,
+      email: user.email || '',
+      displayName: user.displayName || '',
+      photoURL: user.photoURL || ''
+    } : null);
+  });
+}
 
 // All stored under survey_attendance_data/survey_zone/... so existing firestore.rules allow read/write seamlessly
 const FORMS_COL = collection(db, 'survey_attendance_data', 'survey_zone', 'forms');
@@ -140,7 +170,6 @@ export async function submitResponseToCloud(response) {
   return payload;
 }
 
-// Separate receipt collection so Anonymous Mode tracks "Submitted" without linking identity to answers
 export async function recordCompletionReceipt(receipt) {
   const payload = {
     ...receipt,

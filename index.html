@@ -39,6 +39,7 @@
         </nav>
 
         <div class="topbar-actions">
+          <div id="auth-header-slot"></div>
           <div class="sync-pill" id="sync-badge" title="Firebase Real-time Connection">
             <span class="sync-dot"></span>
             <span class="sync-label">Connecting...</span>
@@ -83,6 +84,17 @@
         <div class="qr-box">
           <img id="share-qr-img" alt="QR Code" />
           <p class="muted-text small">Scan with any phone camera to open directly</p>
+        </div>
+        <div class="tracked-link-box">
+          <label class="field-label" style="margin-bottom:0.35rem;">Personalized Tracked Link (No Name / No Login Needed)</label>
+          <p class="muted-text small" style="margin-bottom:0.5rem;">Enter a member's Gmail or Name to generate a direct link that auto-identifies them silently:</p>
+          <div class="copy-row">
+            <input type="text" id="tracked-user-input" class="input" placeholder="e.g., ravi@gmail.com" />
+            <button class="btn btn-secondary" id="copy-tracked-url">
+              <i data-lucide="link"></i>
+              <span>Copy Link</span>
+            </button>
+          </div>
         </div>
       </div>
       <div class="modal-footer">

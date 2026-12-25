@@ -56,19 +56,79 @@ export const RECURRING_OPTIONS = [
   { id: 'monthly', label: 'Monthly Cycle' }
 ];
 
+export const QUESTION_GROUPS = [
+  { id: 'text', name: 'Text & Contact', color: '#4f46e5' },
+  { id: 'choices', name: 'Choices & Voting', color: '#0ea5e9' },
+  { id: 'ratings', name: 'Ratings & Scales', color: '#ec4899' },
+  { id: 'datetime', name: 'Date, Time & Place', color: '#10b981' },
+  { id: 'media', name: 'Media & Interactive', color: '#f59e0b' },
+  { id: 'layout', name: 'Layout & Consent', color: '#8b5cf6' }
+];
+
 export const QUESTION_TYPES = [
-  { id: 'short_text', label: 'Short Answer', icon: 'type' },
-  { id: 'long_text', label: 'Paragraph', icon: 'align-left' },
-  { id: 'radio', label: 'Multiple Choice', icon: 'circle-dot' },
-  { id: 'checkbox', label: 'Checkboxes', icon: 'check-square' },
-  { id: 'dropdown', label: 'Dropdown', icon: 'chevron-down-circle' },
-  { id: 'rating', label: 'Star Rating (1-5)', icon: 'star' },
-  { id: 'emoji', label: 'Emoji Mood', icon: 'smile' },
-  { id: 'scale', label: 'Scale / NPS (0-10)', icon: 'sliders-horizontal' },
-  { id: 'yes_no', label: 'Yes / No', icon: 'toggle-left' },
-  { id: 'date', label: 'Date Picker', icon: 'calendar' },
-  { id: 'voice_note', label: 'Voice Note (Audio)', icon: 'mic' },
-  { id: 'file_upload', label: 'Photo / PDF Upload', icon: 'paperclip' }
+  // 1. Text & Contact (8)
+  { id: 'short_text', label: 'Short Answer', icon: 'type', group: 'text', color: '#4f46e5' },
+  { id: 'long_text', label: 'Paragraph', icon: 'align-left', group: 'text', color: '#6366f1' },
+  { id: 'full_name', label: 'Full Name', icon: 'user', group: 'text', color: '#4338ca' },
+  { id: 'email', label: 'Email Address', icon: 'mail', group: 'text', color: '#3b82f6' },
+  { id: 'phone', label: 'Phone / WhatsApp', icon: 'phone', group: 'text', color: '#2563eb' },
+  { id: 'number', label: 'Number / Age', icon: 'hash', group: 'text', color: '#1d4ed8' },
+  { id: 'website', label: 'Website / URL', icon: 'globe', group: 'text', color: '#0284c7' },
+  { id: 'address', label: 'Address / City', icon: 'home', group: 'text', color: '#0369a1' },
+
+  // 2. Choices & Voting (8)
+  { id: 'radio', label: 'Multiple Choice', icon: 'circle-dot', group: 'choices', color: '#0ea5e9' },
+  { id: 'checkbox', label: 'Checkboxes', icon: 'check-square', group: 'choices', color: '#06b6d4' },
+  { id: 'dropdown', label: 'Dropdown Select', icon: 'chevron-down-circle', group: 'choices', color: '#0891b2' },
+  { id: 'yes_no', label: 'Yes / No', icon: 'toggle-left', group: 'choices', color: '#14b8a6' },
+  { id: 'true_false', label: 'True / False', icon: 'check-circle', group: 'choices', color: '#0d9488' },
+  { id: 'agree_disagree', label: 'Agree / Disagree', icon: 'scale', group: 'choices', color: '#059669' },
+  { id: 'multi_tag', label: 'Quick Tag Chips', icon: 'tags', group: 'choices', color: '#0284c7' },
+  { id: 'ranking', label: 'Priority Ranking', icon: 'list-ordered', group: 'choices', color: '#2563eb' },
+
+  // 3. Ratings & Scales (8)
+  { id: 'rating', label: 'Star Rating (1-5)', icon: 'star', group: 'ratings', color: '#f59e0b' },
+  { id: 'heart_rating', label: 'Heart Rating (1-5)', icon: 'heart', group: 'ratings', color: '#ec4899' },
+  { id: 'thumbs', label: 'Thumbs Up / Down', icon: 'thumbs-up', group: 'ratings', color: '#f43f5e' },
+  { id: 'emoji', label: 'Emoji Mood', icon: 'smile', group: 'ratings', color: '#d946ef' },
+  { id: 'scale', label: 'Scale / NPS (0-10)', icon: 'sliders-horizontal', group: 'ratings', color: '#a855f7' },
+  { id: 'slider', label: 'Slider (0-100%)', icon: 'gauge', group: 'ratings', color: '#9333ea' },
+  { id: 'likert', label: 'Likert 5-Point', icon: 'bar-chart-horizontal', group: 'ratings', color: '#db2777' },
+  { id: 'confidence', label: 'Confidence Meter', icon: 'zap', group: 'ratings', color: '#e11d48' },
+
+  // 4. Date, Time & Place (6)
+  { id: 'date', label: 'Date Picker', icon: 'calendar', group: 'datetime', color: '#10b981' },
+  { id: 'time', label: 'Time Picker', icon: 'clock', group: 'datetime', color: '#059669' },
+  { id: 'datetime', label: 'Date & Time', icon: 'calendar-clock', group: 'datetime', color: '#16a34a' },
+  { id: 'date_range', label: 'Date Range', icon: 'calendar-range', group: 'datetime', color: '#15803d' },
+  { id: 'duration', label: 'Duration / Hours', icon: 'hourglass', group: 'datetime', color: '#0d9488' },
+  { id: 'location', label: 'Location / GPS', icon: 'map-pin', group: 'datetime', color: '#047857' },
+
+  // 5. Media & Interactive (4)
+  { id: 'voice_note', label: 'Voice Note (Audio)', icon: 'mic', group: 'media', color: '#f97316' },
+  { id: 'file_upload', label: 'Photo / PDF Upload', icon: 'paperclip', group: 'media', color: '#ea580c' },
+  { id: 'signature', label: 'Digital Signature', icon: 'pen-tool', group: 'media', color: '#d97706' },
+  { id: 'color_pick', label: 'Color Picker', icon: 'palette', group: 'media', color: '#ca8a04' },
+
+  // 6. Layout & Consent (2)
+  { id: 'section_header', label: 'Section Divider', icon: 'heading', group: 'layout', color: '#8b5cf6' },
+  { id: 'consent_box', label: 'Consent / Agreement', icon: 'shield-check', group: 'layout', color: '#7c3aed' }
+];
+
+export const LIKERT_OPTIONS = [
+  'Strongly Disagree',
+  'Disagree',
+  'Neutral',
+  'Agree',
+  'Strongly Agree'
+];
+
+export const CONFIDENCE_OPTIONS = [
+  'Not Confident',
+  'Slightly Confident',
+  'Moderately Confident',
+  'Very Confident',
+  'Expert / Ready'
 ];
 
 export const EMOJI_OPTIONS = [
@@ -376,11 +436,11 @@ export function getDefaultCycleLabel(recurring = 'none') {
 }
 
 export function createQuestion(type = 'radio', overrides = {}) {
-  const needsOptions = ['radio', 'checkbox', 'dropdown'].includes(type);
+  const needsOptions = ['radio', 'checkbox', 'dropdown', 'multi_tag', 'ranking'].includes(type);
   return {
     id: uid('q'),
     type,
-    label: '',
+    label: type === 'consent_box' ? 'I agree and confirm the above information is accurate.' : '',
     required: false,
     options: needsOptions ? ['Option 1', 'Option 2', 'Option 3'] : [],
     scaleMin: type === 'scale' ? 0 : 1,
@@ -414,6 +474,9 @@ export function createFormFromTemplate(templateId = 'pulse_checkin') {
     cycles: [currentCycle],
     settings: {
       anonymous: Boolean(d.anonymous),
+      requireGoogleLogin: false,
+      autoCaptureGoogleSession: true,
+      hideIdentityFields: false,
       quizMode: Boolean(d.quizMode),
       timerMinutes: d.timerMinutes || 0,
       allowUpvoting: Boolean(d.allowUpvoting),

@@ -1,5 +1,8 @@
 import {
   loadLocalCache,
+  signInWithGoogle,
+  signOutGoogle,
+  subscribeAuth,
   subscribeForms,
   subscribeResponses,
   subscribeReceipts,
@@ -16,8 +19,11 @@ import {
   SURVEY_CATEGORIES,
   TARGET_ROLES,
   RECURRING_OPTIONS,
+  QUESTION_GROUPS,
   QUESTION_TYPES,
   EMOJI_OPTIONS,
+  LIKERT_OPTIONS,
+  CONFIDENCE_OPTIONS,
   TEMPLATES,
   uid,
   getDefaultCycleLabel,
@@ -30,6 +36,9 @@ import {
 const cache = loadLocalCache();
 
 const state = {
+  authUser: null,
+  activeShareFormId: null,
+  trackedUserParam: '',
   forms: cache.forms || [],
   responses: cache.responses || [],
   receipts: cache.receipts || [],
@@ -216,12 +225,15 @@ function updateThemeIcon(theme) {
 // ---------------- Share Modal ----------------
 const shareModal = document.getElementById('share-modal');
 function openShareModal(form) {
+  state.activeShareFormId = form.id;
   const url = getShareUrl(form.id);
   document.getElementById('share-modal-title').textContent = `Share "${form.title || 'Untitled'}"`;
   document.getElementById('share-url-input').value = url;
   document.getElementById('share-open-link').setAttribute('href', `#/f/${form.id}`);
   document.getElementById('share-qr-img').src =
     `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
+  const trackedInp = document.getElementById('tracked-user-input');
+  if (trackedInp) trackedInp.value = '';
   shareModal.classList.remove('hidden');
   refreshIcons();
 }
@@ -245,10 +257,66 @@ document.getElementById('copy-share-url').addEventListener('click', async () => 
   }
 });
 
+const copyTrackedBtn = document.getElementById('copy-tracked-url');
+if (copyTrackedBtn) {
+  copyTrackedBtn.addEventListener('click', async () => {
+    const val = (document.getElementById('tracked-user-input')?.value || '').trim();
+    if (!val || !state.activeShareFormId) {
+      showToast('Enter a member Gmail or Name first', 'error');
+      return;
+    }
+    const url = `${getShareUrl(state.activeShareFormId)}?u=${encodeURIComponent(val)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(`Personalized link copied for ${val}!`, 'success');
+    } catch {
+      showToast(url);
+    }
+  });
+}
+
+function renderAuthHeader() {
+  const slot = document.getElementById('auth-header-slot');
+  if (!slot) return;
+  if (state.authUser) {
+    slot.innerHTML = `
+      <button class="auth-pill" id="header-signout-btn" title="Signed in as ${esc(state.authUser.email)} (Click to Sign Out)">
+        ${state.authUser.photoURL ? `<img class="auth-avatar" src="${esc(state.authUser.photoURL)}" alt="" />` : '<i data-lucide="user-check" style="width:15px;height:15px;color:var(--success);"></i>'}
+        <span>${esc(state.authUser.displayName || state.authUser.email.split('@')[0])}</span>
+      </button>
+    `;
+    document.getElementById('header-signout-btn').addEventListener('click', async () => {
+      if (!confirm(`Sign out of ${state.authUser.email}?`)) return;
+      await signOutGoogle();
+      showToast('Signed out of Google', 'success');
+    });
+  } else {
+    slot.innerHTML = `
+      <button class="auth-pill" id="header-signin-btn" title="Sign in with Google">
+        <i data-lucide="log-in" style="width:15px;height:15px;color:#4285f4;"></i>
+        <span>Google Login</span>
+      </button>
+    `;
+    document.getElementById('header-signin-btn').addEventListener('click', async () => {
+      try {
+        const u = await signInWithGoogle();
+        showToast(`Signed in as ${u.email}`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Google Sign-In cancelled or popup blocked', 'error');
+      }
+    });
+  }
+  refreshIcons();
+}
+
 // ---------------- Router ----------------
 function parseRoute() {
-  const raw = window.location.hash.replace(/^#\/?/, '');
-  const parts = raw.split('/').filter(Boolean);
+  const fullHash = window.location.hash.replace(/^#\/?/, '');
+  const [pathPart, queryPart] = fullHash.split('?');
+  const params = new URLSearchParams(queryPart || '');
+  state.trackedUserParam = (params.get('u') || '').trim();
+  const parts = (pathPart || '').split('/').filter(Boolean);
   if (parts.length === 0) return { name: 'home' };
   if (parts[0] === 'create') return { name: 'create' };
   if (parts[0] === 'build') return { name: 'build', templateId: parts[1] || 'pulse_checkin' };
@@ -320,6 +388,9 @@ function normalizeForm(f) {
     cycles: Array.isArray(f.cycles) && f.cycles.length ? f.cycles : [f.currentCycle || 'Cycle 1'],
     settings: {
       anonymous: false,
+      requireGoogleLogin: false,
+      autoCaptureGoogleSession: true,
+      hideIdentityFields: false,
       quizMode: false,
       timerMinutes: 0,
       allowUpvoting: false,
@@ -774,20 +845,67 @@ function renderBuilder() {
         </div>
 
         <div class="add-q-bar">
-          <div class="add-q-bar-title">Add Question / Media Field</div>
-          <div class="add-q-pills">
-            ${QUESTION_TYPES.map((qt) => `
-              <button class="q-pill" data-add-q="${qt.id}">
-                <i data-lucide="${qt.icon}"></i>
-                <span>${esc(qt.label)}</span>
-              </button>
-            `).join('')}
+          <div class="palette-header">
+            <div style="display:flex;align-items:center;gap:0.6rem;">
+              <span class="add-q-bar-title" style="margin:0;">Add Question / Media Field</span>
+              <span class="palette-count-badge">${QUESTION_TYPES.length} Types</span>
+            </div>
+            <input type="text" class="input" id="palette-search" placeholder="Filter field types..." style="max-width:210px;padding:0.38rem 0.7rem;font-size:0.82rem;" />
+          </div>
+          <div id="palette-groups-wrap">
+            ${QUESTION_GROUPS.map((grp) => {
+              const items = QUESTION_TYPES.filter((qt) => qt.group === grp.id);
+              return `
+                <div class="palette-group" style="--pg-color:${grp.color}">
+                  <div class="palette-group-title">
+                    <span class="palette-group-dot"></span>
+                    <span>${esc(grp.name)} (${items.length})</span>
+                  </div>
+                  <div class="add-q-pills">
+                    ${items.map((qt) => `
+                      <button class="q-pill-color" data-add-q="${qt.id}" data-q-name="${esc(qt.label.toLowerCase())}" style="--pill-color:${qt.color}">
+                        <i data-lucide="${qt.icon}"></i>
+                        <span>${esc(qt.label)}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
           </div>
         </div>
       </div>
 
-      <!-- Right: 7 Core Engine Toggles + Audience & Privacy -->
+      <!-- Right: Login/Identity + 7 Core Engine Toggles + Audience & Privacy -->
       <aside class="settings-stack">
+        <div class="card" style="border-top:4px solid #4285f4;">
+          <label class="field-label" style="color:#2563eb;">Respondent Login &amp; Identity Options</label>
+
+          <div class="switch-row">
+            <div class="switch-info">
+              <span class="switch-title">Require Google Sign-In</span>
+              <span class="switch-hint">Users must sign in with Google to fill &amp; auto-record verified Gmail</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="sw-google-req" ${s.requireGoogleLogin ? 'checked' : ''} /><span class="switch-slider"></span></label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-info">
+              <span class="switch-title">Auto-Capture Signed-In Gmail</span>
+              <span class="switch-hint">If already logged into Google here, auto-picks Gmail silently (no prompt)</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="sw-google-auto" ${s.autoCaptureGoogleSession !== false ? 'checked' : ''} /><span class="switch-slider"></span></label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-info">
+              <span class="switch-title">Hide Name &amp; Group Fields</span>
+              <span class="switch-hint">No Name / No Login form UI — pairs with Personalized Tracked Links (?u=gmail)</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="sw-hide-id" ${s.hideIdentityFields ? 'checked' : ''} /><span class="switch-slider"></span></label>
+          </div>
+        </div>
+
         <div class="card">
           <label class="field-label">Core Engine Toggles</label>
 
@@ -913,13 +1031,17 @@ function renderBuilder() {
 function renderBuilderQuestionCard(q, idx, draft) {
   const isQuiz = draft.settings.quizMode;
   const hasBranch = draft.settings.enableBranching;
-  const hasOptions = ['radio', 'checkbox', 'dropdown'].includes(q.type);
-  const canBranch = ['radio', 'dropdown', 'yes_no'].includes(q.type);
-  const branchValues = q.type === 'yes_no' ? ['Yes', 'No'] : (q.options || []);
+  const hasOptions = ['radio', 'checkbox', 'dropdown', 'multi_tag', 'ranking'].includes(q.type);
+  const canBranch = ['radio', 'dropdown', 'yes_no', 'true_false', 'agree_disagree'].includes(q.type);
+  const qtMeta = QUESTION_TYPES.find((t) => t.id === q.type) || QUESTION_TYPES[0];
+  const branchValues = q.type === 'yes_no' ? ['Yes', 'No']
+    : q.type === 'true_false' ? ['True', 'False']
+    : q.type === 'agree_disagree' ? ['Agree', 'Disagree']
+    : (q.options || []);
   const laterQuestions = draft.questions.slice(idx + 1);
 
   return `
-    <div class="q-card" data-q-idx="${idx}">
+    <div class="q-card" data-q-idx="${idx}" style="--q-accent:${qtMeta.color}">
       <div class="q-card-top">
         <span class="q-num">Q${idx + 1}</span>
         <input type="text" class="input" data-q-label="${idx}" placeholder="Write your question here..." value="${esc(q.label)}" />
@@ -1019,6 +1141,21 @@ function bindBuilderEvents() {
   document.getElementById('draft-title').addEventListener('input', (e) => { draft.title = e.target.value; });
   document.getElementById('draft-desc').addEventListener('input', (e) => { draft.description = e.target.value; });
 
+  // Login & Identity Options
+  document.getElementById('sw-google-req').addEventListener('change', (e) => { draft.settings.requireGoogleLogin = e.target.checked; });
+  document.getElementById('sw-google-auto').addEventListener('change', (e) => { draft.settings.autoCaptureGoogleSession = e.target.checked; });
+  document.getElementById('sw-hide-id').addEventListener('change', (e) => { draft.settings.hideIdentityFields = e.target.checked; });
+
+  const paletteSearch = document.getElementById('palette-search');
+  if (paletteSearch) {
+    paletteSearch.addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      viewRoot.querySelectorAll('.q-pill-color').forEach((btn) => {
+        btn.style.display = (!q || (btn.dataset.qName || '').includes(q)) ? '' : 'none';
+      });
+    });
+  }
+
   // 7 Core Toggles
   document.getElementById('sw-anon').addEventListener('change', (e) => { draft.settings.anonymous = e.target.checked; });
   document.getElementById('sw-quiz').addEventListener('change', (e) => { draft.settings.quizMode = e.target.checked; rerender(); });
@@ -1076,7 +1213,7 @@ function bindBuilderEvents() {
     sel.addEventListener('change', (e) => {
       const q = draft.questions[+sel.dataset.qType];
       q.type = e.target.value;
-      if (['radio', 'checkbox', 'dropdown'].includes(q.type) && (!q.options || !q.options.length)) {
+      if (['radio', 'checkbox', 'dropdown', 'multi_tag', 'ranking'].includes(q.type) && (!q.options || !q.options.length)) {
         q.options = ['Option 1', 'Option 2'];
       }
       rerender();
@@ -1338,6 +1475,47 @@ function renderFillView(formId) {
     return;
   }
 
+  // Google Sign-In Gate (when Require Google Login is ticked ON)
+  if (s.requireGoogleLogin && !state.authUser) {
+    viewRoot.innerHTML = `
+      <div class="fill-shell" style="--form-accent:${accent}">
+        <div class="google-gate-card">
+          <div class="empty-icon" style="margin:0 auto 1rem;background:rgba(66,133,244,0.12);color:#4285f4;">
+            <i data-lucide="shield-check"></i>
+          </div>
+          <span class="badge badge-type" style="--card-accent:${accent}">${esc(tpl.name)}</span>
+          <h1 class="fill-title" style="margin-top:0.6rem;">${esc(form.title)}</h1>
+          <p class="muted-text" style="max-width:440px;margin:0.5rem auto 1.4rem;">
+            Please sign in with your Google account to access and submit this survey. Your verified Gmail will be recorded automatically.
+          </p>
+          <button class="google-btn" id="gate-google-signin">
+            <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+            <span>Continue with Google</span>
+          </button>
+        </div>
+      </div>
+    `;
+    document.getElementById('gate-google-signin').addEventListener('click', async () => {
+      try {
+        const u = await signInWithGoogle();
+        showToast(`Signed in as ${u.email}`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Google Sign-In failed or popup blocked', 'error');
+      }
+    });
+    return;
+  }
+
+  // Auto-resolve respondent identity from Google session or Personalized Tracked Link (?u=email)
+  if (!state.fillRespondent.name) {
+    if (state.authUser && (s.requireGoogleLogin || s.autoCaptureGoogleSession !== false)) {
+      state.fillRespondent.name = state.authUser.email || state.authUser.displayName || '';
+    } else if (state.trackedUserParam) {
+      state.fillRespondent.name = state.trackedUserParam;
+    }
+  }
+
   const respsForUpvote = s.allowUpvoting ? getResponsesFor(form.id, form.currentCycle) : [];
 
   viewRoot.innerHTML = `
@@ -1404,7 +1582,22 @@ function renderFormFieldsMarkup(form, answers, isPreview) {
       ${form.description ? `<p class="fill-desc">${esc(form.description)}</p>` : ''}
     </div>
 
-    <!-- Respondent Identity / Group Strip -->
+    <!-- Verified Google Banner (when Google Login is active) -->
+    ${!isPreview && state.authUser && (s.requireGoogleLogin || s.autoCaptureGoogleSession !== false) && !s.hideIdentityFields ? `
+      <div class="verified-google-strip">
+        <div style="display:flex;align-items:center;gap:0.6rem;">
+          ${state.authUser.photoURL ? `<img class="auth-avatar" src="${esc(state.authUser.photoURL)}" alt="" />` : '<i data-lucide="check-circle-2" style="color:var(--success);"></i>'}
+          <div>
+            <div style="font-size:0.84rem;font-weight:700;">Signed in as ${esc(state.authUser.displayName || state.authUser.email)}</div>
+            <div class="small muted-text">${esc(state.authUser.email)}</div>
+          </div>
+        </div>
+        <span class="badge badge-live">Verified Gmail ✓</span>
+      </div>
+    ` : ''}
+
+    <!-- Respondent Identity / Group Strip (hidden when Hide Name & Group Fields is ticked ON) -->
+    ${!s.hideIdentityFields ? `
     <div class="fill-q-card">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
         <div>
@@ -1425,9 +1618,13 @@ function renderFormFieldsMarkup(form, answers, isPreview) {
       </div>
       ${s.anonymous ? `<p class="switch-hint" style="margin-top:0.45rem;">🔒 Anonymous Mode ON: Your identity is stored ONLY as a separate "Submitted" checkmark and is never linked to your answers below.</p>` : ''}
     </div>
+    ` : ''}
 
     ${visibleItems.map(({ q, originalIndex }) => {
       const val = answers[q.id];
+      if (q.type === 'section_header') {
+        return `<div class="section-divider-card"><h3>${esc(q.label || 'Section')}</h3></div>`;
+      }
       return `
         <div class="fill-q-card">
           <label class="fill-q-label">
@@ -1450,14 +1647,143 @@ function renderFormFieldsMarkup(form, answers, isPreview) {
 
 function renderQuestionInput(q, val, isPreview) {
   const dis = isPreview ? 'disabled' : '';
-  if (q.type === 'short_text') {
-    return `<input type="text" class="input" data-ans="${q.id}" value="${esc(val || '')}" placeholder="Type your answer..." ${dis} />`;
+  if (q.type === 'short_text' || q.type === 'full_name' || q.type === 'address') {
+    const ph = q.type === 'full_name' ? 'Enter full name...' : q.type === 'address' ? 'Street, City, Area...' : 'Type your answer...';
+    return `<input type="text" class="input" data-ans="${q.id}" value="${esc(val || '')}" placeholder="${ph}" ${dis} />`;
+  }
+  if (q.type === 'email') {
+    return `<input type="email" class="input" data-ans="${q.id}" value="${esc(val || '')}" placeholder="name@gmail.com" ${dis} />`;
+  }
+  if (q.type === 'phone') {
+    return `<input type="tel" class="input" data-ans="${q.id}" value="${esc(val || '')}" placeholder="+91 98765 43210" ${dis} />`;
+  }
+  if (q.type === 'number' || q.type === 'duration') {
+    return `<input type="number" class="input" data-ans="${q.id}" value="${esc(val || '')}" placeholder="${q.type === 'duration' ? 'Hours / Minutes...' : 'Enter a number...'}" ${dis} />`;
+  }
+  if (q.type === 'website') {
+    return `<input type="url" class="input" data-ans="${q.id}" value="${esc(val || '')}" placeholder="https://example.com" ${dis} />`;
   }
   if (q.type === 'long_text') {
     return `<textarea class="textarea" data-ans="${q.id}" placeholder="Write your response..." ${dis}>${esc(val || '')}</textarea>`;
   }
   if (q.type === 'date') {
     return `<input type="date" class="input" data-ans="${q.id}" value="${esc(val || '')}" ${dis} />`;
+  }
+  if (q.type === 'time') {
+    return `<input type="time" class="input" data-ans="${q.id}" value="${esc(val || '')}" ${dis} />`;
+  }
+  if (q.type === 'datetime') {
+    return `<input type="datetime-local" class="input" data-ans="${q.id}" value="${esc(val || '')}" ${dis} />`;
+  }
+  if (q.type === 'date_range') {
+    const [from, to] = String(val || '|').split('|');
+    return `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+        <div><label class="field-label">From</label><input type="date" class="input" data-daterange-from="${q.id}" value="${esc(from || '')}" ${dis} /></div>
+        <div><label class="field-label">To</label><input type="date" class="input" data-daterange-to="${q.id}" value="${esc(to || '')}" ${dis} /></div>
+      </div>
+    `;
+  }
+  if (q.type === 'location') {
+    return `
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <input type="text" class="input" style="flex:1;" data-ans="${q.id}" value="${esc(val || '')}" placeholder="Enter location or tap GPS..." ${dis} />
+        <button type="button" class="btn btn-secondary btn-sm" data-gps-btn="${q.id}" ${dis}><i data-lucide="map-pin"></i> Use GPS</button>
+      </div>
+    `;
+  }
+  if (q.type === 'color_pick') {
+    return `
+      <div style="display:flex;align-items:center;gap:0.75rem;">
+        <input type="color" data-ans="${q.id}" value="${esc(val || '#4f46e5')}" style="width:52px;height:40px;border:none;border-radius:8px;cursor:pointer;" ${dis} />
+        <span class="mono">${esc(val || '#4f46e5')}</span>
+      </div>
+    `;
+  }
+  if (q.type === 'true_false' || q.type === 'agree_disagree') {
+    const pair = q.type === 'true_false' ? ['True', 'False'] : ['Agree', 'Disagree'];
+    return `
+      <div class="yesno-row">
+        <button type="button" class="yesno-btn ${val === pair[0] ? 'active' : ''}" data-yesno="${q.id}:${pair[0]}" ${dis}>${pair[0]}</button>
+        <button type="button" class="yesno-btn ${val === pair[1] ? 'active' : ''}" data-yesno="${q.id}:${pair[1]}" ${dis}>${pair[1]}</button>
+      </div>
+    `;
+  }
+  if (q.type === 'thumbs') {
+    return `
+      <div class="yesno-row">
+        <button type="button" class="yesno-btn ${val === 'Thumbs Up' ? 'active' : ''}" data-yesno="${q.id}:Thumbs Up" ${dis}>👍 Thumbs Up</button>
+        <button type="button" class="yesno-btn ${val === 'Thumbs Down' ? 'active' : ''}" data-yesno="${q.id}:Thumbs Down" ${dis}>👎 Thumbs Down</button>
+      </div>
+    `;
+  }
+  if (q.type === 'heart_rating') {
+    const num = Number(val) || 0;
+    return `<div class="star-row">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="star-btn heart-btn ${num >= n ? 'active' : ''}" data-star="${q.id}:${n}" ${dis}>♥</button>`).join('')}</div>`;
+  }
+  if (q.type === 'slider') {
+    const num = val !== undefined && val !== '' ? Number(val) : 50;
+    return `
+      <div>
+        <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:0.4rem;">
+          <span class="small muted-text">0%</span>
+          <span style="color:var(--form-accent,var(--primary));font-size:1.1rem;" id="slider_val_${q.id}">${num}%</span>
+          <span class="small muted-text">100%</span>
+        </div>
+        <input type="range" class="range-slider" min="0" max="100" value="${num}" data-slider="${q.id}" ${dis} />
+      </div>
+    `;
+  }
+  if (q.type === 'likert' || q.type === 'confidence') {
+    const opts = q.type === 'likert' ? LIKERT_OPTIONS : CONFIDENCE_OPTIONS;
+    return `
+      <div class="likert-grid">
+        ${opts.map((o) => `<button type="button" class="likert-btn ${val === o ? 'active' : ''}" data-yesno="${q.id}:${esc(o)}" ${dis}>${esc(o)}</button>`).join('')}
+      </div>
+    `;
+  }
+  if (q.type === 'multi_tag') {
+    const arr = Array.isArray(val) ? val : [];
+    return `
+      <div class="tag-chip-row">
+        ${(q.options || []).map((opt) => `<button type="button" class="tag-chip ${arr.includes(opt) ? 'active' : ''}" data-tag-toggle="${q.id}:::${esc(opt)}" ${dis}>${esc(opt)}</button>`).join('')}
+      </div>
+    `;
+  }
+  if (q.type === 'ranking') {
+    const list = Array.isArray(val) && val.length ? val : [...(q.options || [])];
+    return `
+      <div>
+        ${list.map((item, i) => `
+          <div class="rank-item">
+            <span><strong>#${i + 1}</strong> ${esc(item)}</span>
+            <div class="action-group">
+              <button type="button" class="icon-btn" data-rank-move="${q.id}:${i}:up" ${dis}><i data-lucide="arrow-up"></i></button>
+              <button type="button" class="icon-btn" data-rank-move="${q.id}:${i}:down" ${dis}><i data-lucide="arrow-down"></i></button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+  if (q.type === 'signature') {
+    return `
+      <div>
+        <canvas class="sig-canvas" id="sig_${q.id}" data-sig-canvas="${q.id}" width="600" height="150"></canvas>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.4rem;">
+          <span class="small muted-text">${val ? 'Signature captured ✓' : 'Draw your signature above'}</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-sig-clear="${q.id}" ${dis}>Clear</button>
+        </div>
+      </div>
+    `;
+  }
+  if (q.type === 'consent_box') {
+    return `
+      <label class="choice-option ${val === 'Agreed' ? 'selected' : ''}">
+        <input type="checkbox" data-consent="${q.id}" ${val === 'Agreed' ? 'checked' : ''} ${dis} />
+        <span>Yes, I agree &amp; confirm</span>
+      </label>
+    `;
   }
   if (q.type === 'dropdown') {
     return `
@@ -1594,7 +1920,126 @@ function bindFillInputs(form) {
     btn.addEventListener('click', () => { const [qid, n] = btn.dataset.scale.split(':'); state.fillAnswers[qid] = Number(n); rerender(); });
   });
   viewRoot.querySelectorAll('[data-yesno]').forEach((btn) => {
-    btn.addEventListener('click', () => { const [qid, v] = btn.dataset.yesno.split(':'); state.fillAnswers[qid] = v; rerender(); });
+    btn.addEventListener('click', () => {
+      const idx = btn.dataset.yesno.indexOf(':');
+      const qid = btn.dataset.yesno.slice(0, idx);
+      const v = btn.dataset.yesno.slice(idx + 1);
+      state.fillAnswers[qid] = v;
+      rerender();
+    });
+  });
+
+  // Slider
+  viewRoot.querySelectorAll('[data-slider]').forEach((inp) => {
+    inp.addEventListener('input', (e) => {
+      state.fillAnswers[inp.dataset.slider] = Number(e.target.value);
+      const lbl = document.getElementById(`slider_val_${inp.dataset.slider}`);
+      if (lbl) lbl.textContent = `${e.target.value}%`;
+    });
+  });
+
+  // Date range
+  viewRoot.querySelectorAll('[data-daterange-from]').forEach((inp) => {
+    inp.addEventListener('change', (e) => {
+      const qid = inp.dataset.daterangeFrom;
+      const [, to] = String(state.fillAnswers[qid] || '|').split('|');
+      state.fillAnswers[qid] = `${e.target.value}|${to || ''}`;
+    });
+  });
+  viewRoot.querySelectorAll('[data-daterange-to]').forEach((inp) => {
+    inp.addEventListener('change', (e) => {
+      const qid = inp.dataset.daterangeTo;
+      const [from] = String(state.fillAnswers[qid] || '|').split('|');
+      state.fillAnswers[qid] = `${from || ''}|${e.target.value}`;
+    });
+  });
+
+  // GPS Location
+  viewRoot.querySelectorAll('[data-gps-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const qid = btn.dataset.gpsBtn;
+      if (!navigator.geolocation) { showToast('Geolocation not supported', 'error'); return; }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          state.fillAnswers[qid] = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+          showToast('GPS location captured!', 'success');
+          rerender();
+        },
+        () => showToast('Location permission denied', 'error')
+      );
+    });
+  });
+
+  // Quick Tag Chips
+  viewRoot.querySelectorAll('[data-tag-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [qid, opt] = btn.dataset.tagToggle.split(':::');
+      const cur = Array.isArray(state.fillAnswers[qid]) ? [...state.fillAnswers[qid]] : [];
+      const i = cur.indexOf(opt);
+      if (i >= 0) cur.splice(i, 1); else cur.push(opt);
+      state.fillAnswers[qid] = cur;
+      rerender();
+    });
+  });
+
+  // Priority Ranking
+  viewRoot.querySelectorAll('[data-rank-move]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [qid, idxStr, dir] = btn.dataset.rankMove.split(':');
+      const q = (form.questions || []).find((item) => item.id === qid);
+      const list = Array.isArray(state.fillAnswers[qid]) && state.fillAnswers[qid].length
+        ? [...state.fillAnswers[qid]]
+        : [...(q?.options || [])];
+      const idx = +idxStr;
+      const target = dir === 'up' ? idx - 1 : idx + 1;
+      if (target < 0 || target >= list.length) return;
+      [list[idx], list[target]] = [list[target], list[idx]];
+      state.fillAnswers[qid] = list;
+      rerender();
+    });
+  });
+
+  // Consent Checkbox
+  viewRoot.querySelectorAll('[data-consent]').forEach((chk) => {
+    chk.addEventListener('change', (e) => {
+      state.fillAnswers[chk.dataset.consent] = e.target.checked ? 'Agreed' : '';
+      rerender();
+    });
+  });
+
+  // Digital Signature Canvas
+  viewRoot.querySelectorAll('[data-sig-canvas]').forEach((canvas) => {
+    const qid = canvas.dataset.sigCanvas;
+    const ctx = canvas.getContext('2d');
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    let drawing = false;
+    const getPos = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      return {
+        x: (pt.clientX - rect.left) * (canvas.width / rect.width),
+        y: (pt.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    };
+    const start = (e) => { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+    const move = (e) => { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+    const end = () => { if (!drawing) return; drawing = false; state.fillAnswers[qid] = canvas.toDataURL('image/png'); };
+    canvas.addEventListener('mousedown', start);
+    canvas.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', end);
+    canvas.addEventListener('touchstart', start, { passive: false });
+    canvas.addEventListener('touchmove', move, { passive: false });
+    canvas.addEventListener('touchend', end);
+  });
+  viewRoot.querySelectorAll('[data-sig-clear]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const qid = btn.dataset.sigClear;
+      const c = document.getElementById(`sig_${qid}`);
+      if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
+      delete state.fillAnswers[qid];
+    });
   });
 
   // Voice Note Recorder
@@ -1699,12 +2144,18 @@ async function handleSubmitResponse(form, isAutoTimeout = false) {
     if (total > 0) quizResult = { earned, total, pct: Math.round((earned / total) * 100), breakdown };
   }
 
+  const resolvedIdentity = state.fillRespondent.name.trim()
+    || (state.authUser && (s.requireGoogleLogin || s.autoCaptureGoogleSession !== false) ? state.authUser.email : '')
+    || state.trackedUserParam
+    || '';
+
   const resp = {
     id: uid('resp'),
     formId: form.id,
     cycle: form.currentCycle || 'Cycle 1',
     // If Anonymous Mode is ON, strip respondent name/email from the response document!
-    respondentName: s.anonymous ? 'Anonymous' : (state.fillRespondent.name || 'Guest'),
+    respondentName: s.anonymous ? 'Anonymous' : (resolvedIdentity || 'Guest'),
+    respondentEmail: s.anonymous ? '' : (state.authUser?.email || (resolvedIdentity.includes('@') ? resolvedIdentity : '')),
     respondentGroup: s.anonymous ? 'Hidden' : (state.fillRespondent.group || 'General'),
     answers: { ...state.fillAnswers },
     quizScore: quizResult,
@@ -1715,12 +2166,12 @@ async function handleSubmitResponse(form, isAutoTimeout = false) {
   try {
     await submitResponseToCloud(resp);
     // Record separate completion receipt so Completion Tracker knows who submitted even in Anonymous Mode
-    if (state.fillRespondent.name.trim()) {
+    if (resolvedIdentity) {
       await recordCompletionReceipt({
         id: uid('rcpt'),
         formId: form.id,
         cycle: form.currentCycle || 'Cycle 1',
-        name: state.fillRespondent.name.trim(),
+        name: resolvedIdentity,
         group: state.fillRespondent.group || 'General',
         submittedAt: new Date().toISOString()
       });
@@ -2388,7 +2839,14 @@ function exportCSV(form, resps) {
 
 // ---------------- Bootstrap ----------------
 initTheme();
+renderAuthHeader();
 window.addEventListener('hashchange', renderCurrentRoute);
+
+subscribeAuth((user) => {
+  state.authUser = user;
+  renderAuthHeader();
+  if (parseRoute().name === 'fill') renderCurrentRoute();
+});
 
 subscribeForms(
   (forms) => {
