@@ -1139,6 +1139,28 @@
                 `;
                 }).join('')}
               </div>
+
+              <!-- Quick "+ Add Question" Bar right below the last question -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border-2 border-dashed border-brand-300 dark:border-brand-700/70 shadow-xs space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-xs font-bold text-brand-900 dark:text-white flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-lg bg-gold-500 text-brand-950 flex items-center justify-center"><i class="fa-solid fa-plus text-xs"></i></span>
+                    Add Next Question Here
+                  </div>
+                  <select onchange="if(this.value){ addQuestionToBuilder(this.value); this.value=''; }" class="text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 outline-none focus:ring-2 focus:ring-gold-400">
+                    <option value="">+ Choose from all ${QUESTION_TYPES.length} types...</option>
+                    ${QUESTION_TYPES.map(qt => `<option value="${qt.id}">${qt.label}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="addQuestionToBuilder('multiple_choice')" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-brand-800 dark:text-gold-300 border border-brand-200 dark:border-brand-800 hover:bg-brand-100 transition"><i class="fa-solid fa-plus mr-1 text-gold-500"></i>Multiple Choice</button>
+                  <button onclick="addQuestionToBuilder('star_rating')" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition"><i class="fa-solid fa-star mr-1 text-gold-500"></i>Star Rating</button>
+                  <button onclick="addQuestionToBuilder('checkboxes')" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition"><i class="fa-solid fa-square-check mr-1 text-brand-600"></i>Checkboxes</button>
+                  <button onclick="addQuestionToBuilder('yes_no')" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition"><i class="fa-solid fa-toggle-on mr-1 text-brand-600"></i>Yes / No</button>
+                  <button onclick="addQuestionToBuilder('short_text')" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition"><i class="fa-solid fa-grip-lines mr-1 text-brand-600"></i>Short Answer</button>
+                  <button onclick="addQuestionToBuilder('long_text')" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition"><i class="fa-solid fa-align-left mr-1 text-brand-600"></i>Long Answer</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
