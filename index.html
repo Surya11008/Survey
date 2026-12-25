@@ -99,17 +99,11 @@
   <!-- Print Area (hidden except during print) -->
   <div id="print-area" class="hidden"></div>
 
-  <!-- Standalone Public Survey Page (shown ONLY when ?survey=<id> link is opened — Dashboard stays completely hidden) -->
-  <div id="public-survey-page" class="hidden min-h-screen py-8 px-4 bg-slate-50 dark:bg-slate-950"></div>
+  <!-- Standalone Public Survey / Login / User Portal Page (Admin #app-shell stays hidden unless Admin11008@gmai.com is logged in) -->
+  <div id="public-survey-page" class="min-h-screen py-8 px-4 bg-slate-50 dark:bg-slate-950"></div>
 
-  <!-- ==================== APP SHELL ==================== -->
-  <div id="app-shell" class="flex min-h-screen w-full relative">
-  <script>
-    if (new URLSearchParams(window.location.search).get('survey')) {
-      document.getElementById('app-shell').classList.add('hidden');
-      document.getElementById('public-survey-page').classList.remove('hidden');
-    }
-  </script>
+  <!-- ==================== ADMIN APP SHELL (ONLY FOR ADMIN) ==================== -->
+  <div id="app-shell" class="hidden flex min-h-screen w-full relative">
 
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden"></div>
@@ -307,6 +301,14 @@
           <button onclick="copyPersonalizedLink()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap">Copy Link</button>
         </div>
       </div>
+      <div class="border-t border-slate-200 dark:border-slate-800 pt-3 mb-4">
+        <label class="text-[11px] font-bold uppercase tracking-wider text-gold-600 dark:text-gold-400"><i class="fa-solid fa-chart-column mr-1"></i>Result View Link (For Users)</label>
+        <p class="text-[11px] text-slate-400 mt-0.5 mb-2">Share this link so users can log in &amp; view who submitted what (saved in their login):</p>
+        <div class="flex gap-2">
+          <input id="share-result-link-input" readonly type="text" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-mono" />
+          <button onclick="copyResultViewLink()" class="bg-brand-700 hover:bg-brand-800 text-white px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap">Copy Result</button>
+        </div>
+      </div>
       <button onclick="openSurveyRunner(state.shareSurveyId); closeModal('share-modal');" class="w-full bg-gold-500 hover:bg-gold-600 text-brand-950 font-semibold py-2.5 rounded-xl text-sm transition">
         <i class="fa-solid fa-play mr-1.5"></i>Open Survey Runner
       </button>
@@ -418,6 +420,7 @@
             polls: window.state.polls,
             users: window.state.users,
             activities: window.state.activities,
+            userSharedResults: window.state.userSharedResults || {},
             updatedAt: new Date().toISOString()
           }, { merge: true });
           setDbBadge(true, 'Firebase Live');
@@ -430,10 +433,11 @@
 
     window.signedInGoogleUser = null;
     onAuthStateChanged(auth, (user) => {
-      window.signedInGoogleUser = user ? { email: user.email || '', name: user.displayName || '' } : null;
-      if (window.publicSurveyId && !window.publicSurveySubmitted && typeof window.renderPublicSurveyPage === 'function') {
-        window.renderPublicSurveyPage(window.publicSurveyId);
+      window.signedInGoogleUser = user ? { email: user.email || '', name: user.displayName || user.email?.split('@')[0] || 'User' } : null;
+      if (window.signedInGoogleUser && typeof window.setActiveSessionUser === 'function') {
+        window.setActiveSessionUser(window.signedInGoogleUser, false);
       }
+      if (typeof window.routeAppView === 'function') window.routeAppView();
     });
 
     window.firebaseGoogleSignIn = async function () {
@@ -457,13 +461,8 @@
         if (Array.isArray(data.polls)) window.state.polls = data.polls;
         if (Array.isArray(data.users)) window.state.users = data.users;
         if (Array.isArray(data.activities)) window.state.activities = data.activities;
-        if (window.publicSurveyId) {
-          if (!window.publicSurveySubmitted && typeof window.renderPublicSurveyPage === 'function') {
-            window.renderPublicSurveyPage(window.publicSurveyId);
-          }
-        } else if (typeof window.renderActiveTab === 'function' && window.state.activeTab !== 'builder') {
-          window.renderActiveTab();
-        }
+        if (data.userSharedResults && typeof data.userSharedResults === 'object') window.state.userSharedResults = data.userSharedResults;
+        if (typeof window.routeAppView === 'function') window.routeAppView(true);
         isRemoteApply = false;
       },
       (err) => {
@@ -527,6 +526,9 @@
       responses: [],
       polls: [],
       users: [],
+      userSharedResults: {},
+      userPortalTab: 'shared',
+      userViewingResultId: null,
       templates: [
         { name: 'Customer Feedback', desc: 'CSAT, NPS, and support resolution checklist.', category: 'Feedback', icon: 'fa-face-smile', count: 5 },
         { name: 'Employee Pulse Check', desc: 'Anonymous quarterly team morale & hybrid survey.', category: 'HR & Pulse', icon: 'fa-heart-pulse', count: 4 },
@@ -1184,6 +1186,8 @@
       document.getElementById('share-survey-title').textContent = s.title;
       const link = `${window.location.origin}${window.location.pathname}?survey=${surveyId}`;
       document.getElementById('share-link-input').value = link;
+      const resLinkEl = document.getElementById('share-result-link-input');
+      if (resLinkEl) resLinkEl.value = `${window.location.origin}${window.location.pathname}?result=${surveyId}`;
       const qrEl = document.getElementById('qrcode-container');
       qrEl.innerHTML = '';
       try {
@@ -1207,6 +1211,13 @@
       const link = `${window.location.origin}${window.location.pathname}?survey=${state.shareSurveyId}&u=${encodeURIComponent(email)}`;
       navigator.clipboard?.writeText(link).catch(() => {});
       showToast(`Personalized link copied for ${email}!`, 'success');
+    }
+
+    function copyResultViewLink() {
+      const el = document.getElementById('share-result-link-input');
+      if (!el?.value) return;
+      navigator.clipboard?.writeText(el.value).catch(() => { el.select(); document.execCommand('copy'); });
+      showToast('Result View Link copied! Share with users.', 'success');
     }
 
     function openSurveyRunner(surveyId, isPreview = false) {
@@ -1644,17 +1655,46 @@
       if (u) { u.perms[perm] = val; persistCloud(); showToast(`Permission updated for ${u.name}`, 'info'); }
     }
 
+    // ==================== ADMIN & USER ACCESS CONTROL ====================
+    const ADMIN_EMAILS = ['admin11008@gmai.com', 'admin11008@gmail.com'];
+    function isAdminEmail(email) {
+      return ADMIN_EMAILS.includes(String(email || '').trim().toLowerCase());
+    }
+
+    function loadSavedSession() {
+      try { return JSON.parse(localStorage.getItem('aurasurvey_session_v1') || 'null'); } catch { return null; }
+    }
+
+    window.activeSessionUser = loadSavedSession();
+
+    window.setActiveSessionUser = function setActiveSessionUser(userObj, triggerRoute = true) {
+      if (!userObj || !userObj.email) {
+        window.activeSessionUser = null;
+        localStorage.removeItem('aurasurvey_session_v1');
+      } else {
+        const email = userObj.email.trim().toLowerCase();
+        const role = isAdminEmail(email) ? 'Admin' : 'Member';
+        window.activeSessionUser = { name: userObj.name || email.split('@')[0], email, role };
+        localStorage.setItem('aurasurvey_session_v1', JSON.stringify(window.activeSessionUser));
+        state.currentUser = window.activeSessionUser;
+        const nEl = document.getElementById('sidebar-user-name');
+        const rEl = document.getElementById('sidebar-user-role');
+        const aEl = document.getElementById('user-avatar');
+        if (nEl) nEl.textContent = window.activeSessionUser.name;
+        if (rEl) rEl.textContent = `${role} • ${email}`;
+        if (aEl) aEl.textContent = window.activeSessionUser.name.charAt(0).toUpperCase();
+      }
+      updateWatermark();
+      if (triggerRoute && typeof window.routeAppView === 'function') window.routeAppView();
+    };
+
     function openAuthModal() { openModal('auth-modal'); }
     async function handleGoogleSignIn() {
       try {
         const user = await window.firebaseGoogleSignIn();
-        state.currentUser = { name: user.displayName || user.email.split('@')[0], email: user.email, role: 'Admin' };
-        document.getElementById('sidebar-user-name').textContent = state.currentUser.name;
-        document.getElementById('sidebar-user-role').textContent = `${state.currentUser.role} • Google`;
-        document.getElementById('user-avatar').textContent = state.currentUser.name.charAt(0).toUpperCase();
-        updateWatermark();
+        setActiveSessionUser({ name: user.displayName || user.email.split('@')[0], email: user.email });
         closeModal('auth-modal');
-        showToast(`Signed in with Google: ${user.email}`, 'success');
+        showToast(`Signed in as ${user.email}`, 'success');
       } catch {
         showToast('Google Sign-In cancelled or popup blocked', 'warning');
       }
@@ -1662,20 +1702,17 @@
     function handleAuthAction(type) {
       if (type === 'signout') {
         if (typeof window.firebaseSignOut === 'function') window.firebaseSignOut();
-        state.currentUser = { name: 'Guest User', email: 'guest@aurasurvey.io', role: 'Respondent' };
-        showToast('Signed out to Guest mode', 'info');
-      } else {
-        const name = document.getElementById('auth-name').value.trim() || 'Aarav Reddy';
-        const email = document.getElementById('auth-email').value.trim() || 'aarav@aurasurvey.io';
-        const role = document.getElementById('auth-role').value;
-        state.currentUser = { name, email, role };
-        showToast(`${type === 'register' ? 'Registered' : 'Signed in'} as ${name} (${role})`, 'success');
+        setActiveSessionUser(null);
+        closeModal('auth-modal');
+        showToast('Signed out', 'info');
+        return;
       }
-      document.getElementById('sidebar-user-name').textContent = state.currentUser.name;
-      document.getElementById('sidebar-user-role').textContent = `${state.currentUser.role} • Online`;
-      document.getElementById('user-avatar').textContent = state.currentUser.name.charAt(0).toUpperCase();
-      updateWatermark();
+      const name = document.getElementById('auth-name').value.trim();
+      const email = document.getElementById('auth-email').value.trim();
+      if (!email || !email.includes('@')) return showToast('Please enter a valid email address', 'warning');
+      setActiveSessionUser({ name: name || email.split('@')[0], email });
       closeModal('auth-modal');
+      showToast(`Signed in as ${email}`, 'success');
     }
 
     // ==================== 9. SETTINGS ====================
@@ -1737,16 +1774,266 @@
       switchTab('dashboard');
     }
 
-    // ==================== STANDALONE PUBLIC SURVEY VIEW (?survey=<id>) ====================
+    // ==================== STANDALONE PUBLIC SURVEY, RESULT VIEW & USER PORTAL ====================
     const _urlParams = new URLSearchParams(window.location.search);
     window.publicSurveyId = _urlParams.get('survey');
+    window.publicResultId = _urlParams.get('result');
     window.publicTrackedUser = (_urlParams.get('u') || '').trim();
     window.publicSurveySubmitted = false;
 
     function getAutoCapturedIdentity() {
       if (window.publicTrackedUser) return window.publicTrackedUser;
       if (window.signedInGoogleUser?.email) return window.signedInGoogleUser.email;
+      if (window.activeSessionUser?.email) return window.activeSessionUser.email;
       return '';
+    }
+
+    function grantSharedResultToUser(email, surveyId) {
+      if (!email || !surveyId) return;
+      const key = email.trim().toLowerCase();
+      state.userSharedResults = state.userSharedResults || {};
+      const list = Array.isArray(state.userSharedResults[key]) ? state.userSharedResults[key] : [];
+      if (!list.includes(surveyId)) {
+        list.unshift(surveyId);
+        state.userSharedResults[key] = list;
+        persistCloud();
+      }
+    }
+
+    window.routeAppView = function routeAppView(fromSnapshot = false) {
+      const shell = document.getElementById('app-shell');
+      const page = document.getElementById('public-survey-page');
+
+      // 1. Direct Survey Fill Link (?survey=<id>) -> Always standalone respondent form (NO dashboard)
+      if (window.publicSurveyId) {
+        if (!window.publicSurveySubmitted) renderPublicSurveyPage(window.publicSurveyId);
+        return;
+      }
+
+      const user = window.activeSessionUser;
+
+      // 2. Not Logged In -> Clean Login Gate (Admin dashboard & data stay 100% hidden)
+      if (!user || !user.email) {
+        shell.classList.add('hidden');
+        page.classList.remove('hidden');
+        renderLoginGatePage(Boolean(window.publicResultId));
+        return;
+      }
+
+      // 3. Logged in as Admin (Admin11008@gmai.com / admin11008@gmail.com)
+      if (isAdminEmail(user.email) && !window.publicResultId) {
+        page.classList.add('hidden');
+        shell.classList.remove('hidden');
+        if (!fromSnapshot || state.activeTab !== 'builder') renderActiveTab();
+        return;
+      }
+
+      // 4. Normal User (or Result View Link ?result=<id>) -> User Personal Portal / Shared Result View ONLY
+      shell.classList.add('hidden');
+      page.classList.remove('hidden');
+      if (window.publicResultId) {
+        grantSharedResultToUser(user.email, window.publicResultId);
+        state.userViewingResultId = window.publicResultId;
+      }
+      renderUserPersonalPortal(user);
+    };
+
+    function renderLoginGatePage(isForResult) {
+      const page = document.getElementById('public-survey-page');
+      page.innerHTML = `
+        <div class="max-w-md mx-auto mt-14 bg-white dark:bg-slate-900 rounded-2xl p-7 border-t-4 border-t-gold-500 border border-slate-200 dark:border-slate-800 shadow-2xl fade-in">
+          <div class="text-center mb-6">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-brand-800 to-brand-950 text-gold-400 flex items-center justify-center text-xl shadow-md mb-3">
+              <i class="fa-solid fa-crown"></i>
+            </div>
+            <h1 class="text-xl font-extrabold text-brand-900 dark:text-white">AuraSurvey <span class="text-gold-500">Pro</span></h1>
+            <p class="text-xs text-slate-500 mt-1">
+              ${isForResult ? 'Sign in to view the shared survey results & save them to your account' : 'Sign in with your account to continue'}
+            </p>
+          </div>
+          <div class="space-y-3">
+            <button onclick="handleGoogleSignIn()" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-2 shadow-xs">
+              <i class="fa-brands fa-google text-brand-600"></i> Continue with Google
+            </button>
+            <div class="text-center text-[11px] text-slate-400 font-semibold">— OR SIGN IN WITH EMAIL —</div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Email Address</label>
+              <input id="gate-email" type="email" placeholder="yourname@gmail.com" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Your Name (Optional)</label>
+              <input id="gate-name" type="text" placeholder="Your Name" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <button onclick="submitGateLogin()" class="w-full bg-gradient-to-r from-brand-800 to-brand-950 hover:from-brand-700 hover:to-brand-900 text-white font-bold py-2.5 rounded-xl text-sm border border-gold-400/50 transition">
+              Sign In
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.submitGateLogin = function submitGateLogin() {
+      const email = (document.getElementById('gate-email')?.value || '').trim();
+      const name = (document.getElementById('gate-name')?.value || '').trim();
+      if (!email || !email.includes('@')) return showToast('Please enter a valid email address', 'warning');
+      setActiveSessionUser({ name: name || email.split('@')[0], email });
+      showToast(`Welcome, ${email}!`, 'success');
+    };
+
+    function renderUserPersonalPortal(user) {
+      const page = document.getElementById('public-survey-page');
+      const emailKey = user.email.trim().toLowerCase();
+      const sharedIds = Array.isArray(state.userSharedResults?.[emailKey]) ? state.userSharedResults[emailKey] : [];
+      const sharedSurveys = sharedIds.map(id => state.surveys.find(s => s.id === id)).filter(Boolean);
+
+      // User's own named submissions (only where survey was NOT anonymous & NOT hideName)
+      const mySubmissions = state.responses.filter(r => {
+        const s = state.surveys.find(x => x.id === r.surveyId);
+        if (s && (s.anonymous || s.hideName)) return false;
+        const rEmail = String(r.respondentEmail || '').trim().toLowerCase();
+        const rName = String(r.respondentName || '').trim().toLowerCase();
+        return rEmail === emailKey || rName === emailKey;
+      });
+
+      const viewingSurvey = state.userViewingResultId ? state.surveys.find(s => s.id === state.userViewingResultId) : null;
+
+      page.innerHTML = `
+        <div class="max-w-4xl mx-auto space-y-5 fade-in">
+          <!-- Clean User Header -->
+          <div class="bg-gradient-to-r from-brand-900 to-brand-800 text-white rounded-2xl p-5 shadow-lg border-b-4 border-gold-500 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-gold-500 text-brand-950 font-bold flex items-center justify-center">${user.name.charAt(0).toUpperCase()}</div>
+              <div>
+                <div class="font-bold text-base">${user.name}</div>
+                <div class="text-xs text-blue-200">${user.email}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              ${isAdminEmail(user.email) ? `<button onclick="window.publicResultId=null; state.userViewingResultId=null; window.history.replaceState({},'',window.location.pathname); routeAppView();" class="bg-gold-500 text-brand-950 font-bold text-xs px-3.5 py-2 rounded-xl">Admin Dashboard</button>` : ''}
+              <button onclick="handleAuthAction('signout')" class="bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">
+                <i class="fa-solid fa-right-from-bracket mr-1"></i>Sign Out
+              </button>
+            </div>
+          </div>
+
+          ${viewingSurvey ? renderSharedResultDetailCard(viewingSurvey) : `
+            <!-- User Portal Tabs -->
+            <div class="flex gap-2">
+              <button onclick="state.userPortalTab='shared'; routeAppView();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${state.userPortalTab==='shared' ? 'bg-brand-800 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">
+                <i class="fa-solid fa-chart-column text-gold-400 mr-1.5"></i>Shared Survey Results (${sharedSurveys.length})
+              </button>
+              <button onclick="state.userPortalTab='mine'; routeAppView();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${state.userPortalTab==='mine' ? 'bg-brand-800 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">
+                <i class="fa-solid fa-clock-rotate-left text-gold-400 mr-1.5"></i>My Submissions (${mySubmissions.length})
+              </button>
+            </div>
+
+            ${state.userPortalTab === 'shared' ? (
+              sharedSurveys.length === 0 ? `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-12 border border-dashed border-slate-300 dark:border-slate-700 text-center">
+                  <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center text-xl mb-3"><i class="fa-solid fa-inbox"></i></div>
+                  <h3 class="font-bold text-slate-700 dark:text-slate-200">No Shared Results Yet</h3>
+                  <p class="text-xs text-slate-500 mt-1">When the Admin sends you a Survey Result Link, opening it will save and show that survey's results here.</p>
+                </div>
+              ` : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  ${sharedSurveys.map(sv => {
+                    const cnt = state.responses.filter(r => r.surveyId === sv.id).length;
+                    return `
+                      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
+                        <div>
+                          <span class="text-[10px] font-bold uppercase tracking-wider text-gold-600">Shared by Admin • ${cnt} Responses</span>
+                          <h4 class="font-bold text-brand-900 dark:text-white text-base mt-1">${sv.title}</h4>
+                          <p class="text-xs text-slate-500 mt-1">${sv.description || ''}</p>
+                        </div>
+                        <button onclick="state.userViewingResultId='${sv.id}'; routeAppView();" class="w-full bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold py-2.5 rounded-xl">
+                          <i class="fa-solid fa-eye text-gold-400 mr-1.5"></i>View Survey Results
+                        </button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `
+            ) : (
+              mySubmissions.length === 0 ? `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-12 border border-dashed border-slate-300 dark:border-slate-700 text-center">
+                  <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center text-xl mb-3"><i class="fa-solid fa-clipboard-check"></i></div>
+                  <h3 class="font-bold text-slate-700 dark:text-slate-200">No Submissions Saved Yet</h3>
+                  <p class="text-xs text-slate-500 mt-1">Surveys you complete with your name &amp; email will automatically be saved here for you to review anytime.</p>
+                </div>
+              ` : `
+                <div class="space-y-4">
+                  ${mySubmissions.map(r => {
+                    const sv = state.surveys.find(x => x.id === r.surveyId);
+                    return `
+                      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                          <div>
+                            <h4 class="font-bold text-brand-900 dark:text-white">${sv?.title || r.surveyId}</h4>
+                            <span class="text-xs text-slate-400">Submitted on ${r.date} as ${r.respondentName}</span>
+                          </div>
+                          <button onclick="printCertificate('${r.id}')" class="bg-gold-500 hover:bg-gold-600 text-brand-950 font-bold text-xs px-3 py-1.5 rounded-lg"><i class="fa-solid fa-award mr-1"></i>Certificate</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                          ${Object.entries(r.answers || {}).map(([qid, val]) => {
+                            const q = sv?.questions?.find(item => item.id === qid);
+                            return `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-slate-400 font-semibold">${q?.title || qid}</div><div class="font-bold text-slate-800 dark:text-white mt-0.5">${val || '—'}</div></div>`;
+                          }).join('')}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `
+            )}
+          `}
+        </div>
+      `;
+    }
+
+    function renderSharedResultDetailCard(sv) {
+      const resList = state.responses.filter(r => r.surveyId === sv.id);
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button onclick="state.userViewingResultId=null; window.publicResultId=null; window.history.replaceState({},'',window.location.pathname); routeAppView();" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl">
+              ← Back to My Portal
+            </button>
+            <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+              Total Responses: ${resList.length}
+            </span>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h2 class="text-xl font-extrabold text-brand-900 dark:text-white">${sv.title} — Live Results</h2>
+            <p class="text-xs text-slate-500 mt-1">Showing who responded and what each participant answered.</p>
+          </div>
+
+          ${resList.length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-10 text-center text-xs text-slate-500 border border-slate-200 dark:border-slate-800">No responses submitted yet for this survey.</div>
+          ` : `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+              <table class="w-full text-left text-xs sm:text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-950 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    <th class="px-4 py-3">Respondent</th>
+                    <th class="px-4 py-3">Date</th>
+                    ${(sv.questions || []).map((q, i) => `<th class="px-4 py-3">Q${i + 1}: ${q.title}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${resList.map(r => `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td class="px-4 py-3 font-bold text-brand-900 dark:text-white whitespace-nowrap">${r.respondentName}</td>
+                      <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${r.date}</td>
+                      ${(sv.questions || []).map(q => `<td class="px-4 py-3 text-slate-700 dark:text-slate-200">${r.answers?.[q.id] || '—'}</td>`).join('')}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      `;
     }
 
     window.renderPublicSurveyPage = function renderPublicSurveyPage(surveyId) {
@@ -1777,7 +2064,6 @@
 
       page.innerHTML = `
         <div class="max-w-2xl mx-auto space-y-5 fade-in">
-          <!-- Branded Survey Header -->
           <div class="bg-gradient-to-r from-brand-900 to-brand-800 text-white rounded-2xl p-6 sm:p-7 shadow-xl border-b-4 border-gold-500">
             <div class="flex items-center justify-between gap-2 mb-3">
               <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-gold-500/20 text-gold-300">
@@ -1792,12 +2078,17 @@
             <p class="text-sm text-blue-100 mt-2">${s.description || ''}</p>
           </div>
 
-          <!-- Respondent Form -->
           <div id="public-runner-body" class="space-y-4">
             ${!shouldHideName ? `
-              <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Your Name <span class="text-rose-500">*</span></label>
-                <input id="public-respondent-name" type="text" placeholder="Enter your full name" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Your Name <span class="text-rose-500">*</span></label>
+                  <input id="public-respondent-name" type="text" placeholder="Enter your full name" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Your Email (Saves result in your login)</label>
+                  <input id="public-respondent-email" type="email" placeholder="you@gmail.com" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                </div>
               </div>
             ` : (s.anonymous ? `
               <div class="text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-4 py-3 rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center gap-2">
@@ -1817,7 +2108,6 @@
             `).join('')}
           </div>
 
-          <!-- Submit Footer -->
           <div class="flex items-center justify-end pt-2 pb-10">
             <button onclick="submitPublicSurvey('${s.id}')" class="w-full sm:w-auto bg-gradient-to-r from-brand-800 to-brand-950 hover:from-brand-700 hover:to-brand-900 text-white font-bold px-8 py-3.5 rounded-xl text-sm shadow-lg border border-gold-400/50 transition flex items-center justify-center gap-2">
               <i class="fa-solid fa-paper-plane text-gold-400"></i>
@@ -1834,6 +2124,7 @@
 
       const autoIdentity = getAutoCapturedIdentity();
       const nameEl = document.getElementById('public-respondent-name');
+      const emailEl = document.getElementById('public-respondent-email');
       if (!s.anonymous && !s.hideName && !autoIdentity && nameEl && !nameEl.value.trim()) {
         return showToast('Please enter your name before submitting.', 'warning');
       }
@@ -1859,11 +2150,15 @@
       const finalIdentity = s.anonymous
         ? 'Anonymous'
         : (autoIdentity || nameEl?.value.trim() || 'Guest Respondent');
+      const finalEmail = s.anonymous
+        ? ''
+        : (emailEl?.value.trim().toLowerCase() || (autoIdentity.includes('@') ? autoIdentity.toLowerCase() : ''));
 
       const newResp = {
         id: 'res-' + Date.now(),
         surveyId: s.id,
         respondentName: finalIdentity,
+        respondentEmail: finalEmail,
         date: new Date().toISOString().split('T')[0],
         answers
       };
@@ -1881,6 +2176,7 @@
           </div>
           <h2 class="text-2xl font-extrabold text-brand-900 dark:text-white">Thank You!</h2>
           <p class="text-sm text-slate-600 dark:text-slate-300 mt-2">Your response for <strong>${s.title}</strong> has been securely recorded.</p>
+          ${!s.anonymous && !s.hideName ? `<p class="text-xs text-emerald-600 dark:text-emerald-400 mt-2">Saved to your account — log in anytime to view your submission!</p>` : ''}
           ${!s.anonymous ? `
             <button onclick="printCertificate('${newResp.id}')" class="mt-6 inline-flex items-center gap-2 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-brand-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow-md transition">
               <i class="fa-solid fa-award"></i> Download Completion Certificate
@@ -1894,12 +2190,8 @@
 
     // ==================== INITIAL BOOT ====================
     window.addEventListener('DOMContentLoaded', () => {
-      if (window.publicSurveyId) {
-        renderPublicSurveyPage(window.publicSurveyId);
-      } else {
-        switchTab('dashboard');
-        updateWatermark();
-      }
+      if (window.activeSessionUser) setActiveSessionUser(window.activeSessionUser, false);
+      routeAppView();
     });
   </script>
 </body>
