@@ -482,27 +482,61 @@
       ta: { required: 'கட்டாயம்', submit: 'பதிலைச் சமர்ப்பிக்கவும்', anonymous: 'அநாமதேய பயன்முறை', section: 'பிரிவு', start: 'கணக்கெடுப்பைத் தொடங்கு', yes: 'ஆம்', no: 'இல்லை' },
     };
 
-    // ==================== ALL 18 QUESTION TYPES ====================
+    // ==================== ALL 36 QUESTION TYPES ====================
     const QUESTION_TYPES = [
-      { id: 'short_text', label: 'Short Answer', icon: 'fa-grip-lines' },
-      { id: 'long_text', label: 'Long Answer', icon: 'fa-align-left' },
-      { id: 'multiple_choice', label: 'Multiple Choice', icon: 'fa-circle-dot' },
-      { id: 'checkboxes', label: 'Checkboxes', icon: 'fa-square-check' },
-      { id: 'dropdown', label: 'Dropdown', icon: 'fa-caret-down' },
-      { id: 'rating_scale', label: 'Rating Scale (1-10)', icon: 'fa-signal' },
-      { id: 'star_rating', label: 'Star Rating', icon: 'fa-star' },
-      { id: 'linear_scale', label: 'Linear Scale (1-5)', icon: 'fa-sliders' },
-      { id: 'yes_no', label: 'Yes / No', icon: 'fa-toggle-on' },
-      { id: 'date', label: 'Date', icon: 'fa-calendar-days' },
-      { id: 'time', label: 'Time', icon: 'fa-clock' },
-      { id: 'number', label: 'Number', icon: 'fa-hashtag' },
-      { id: 'email', label: 'Email', icon: 'fa-envelope' },
-      { id: 'phone', label: 'Phone Number', icon: 'fa-phone' },
-      { id: 'file_upload', label: 'File Upload', icon: 'fa-cloud-arrow-up' },
-      { id: 'image_choice', label: 'Image Selection', icon: 'fa-image' },
-      { id: 'ranking', label: 'Ranking Question', icon: 'fa-arrow-down-1-9' },
-      { id: 'matrix', label: 'Matrix Question', icon: 'fa-table-cells' },
+      // Text & Contact
+      { id: 'short_text', label: 'Short Answer', icon: 'fa-grip-lines', cat: 'Text' },
+      { id: 'long_text', label: 'Long Answer', icon: 'fa-align-left', cat: 'Text' },
+      { id: 'full_name', label: 'Full Name', icon: 'fa-user', cat: 'Text' },
+      { id: 'email', label: 'Email', icon: 'fa-envelope', cat: 'Text' },
+      { id: 'phone', label: 'Phone Number', icon: 'fa-phone', cat: 'Text' },
+      { id: 'number', label: 'Number / Age', icon: 'fa-hashtag', cat: 'Text' },
+      { id: 'website', label: 'Website / URL', icon: 'fa-globe', cat: 'Text' },
+      { id: 'address', label: 'Address / City', icon: 'fa-location-dot', cat: 'Text' },
+      // Choices & Voting
+      { id: 'multiple_choice', label: 'Multiple Choice', icon: 'fa-circle-dot', cat: 'Choices' },
+      { id: 'checkboxes', label: 'Checkboxes', icon: 'fa-square-check', cat: 'Choices' },
+      { id: 'dropdown', label: 'Dropdown', icon: 'fa-caret-down', cat: 'Choices' },
+      { id: 'yes_no', label: 'Yes / No', icon: 'fa-toggle-on', cat: 'Choices' },
+      { id: 'yes_no_maybe', label: 'Yes / No / Maybe', icon: 'fa-circle-question', cat: 'Choices' },
+      { id: 'true_false', label: 'True / False', icon: 'fa-check-double', cat: 'Choices' },
+      { id: 'agree_disagree', label: 'Agree / Disagree', icon: 'fa-scale-balanced', cat: 'Choices' },
+      { id: 'tag_selector', label: 'Tag / Skill Chips', icon: 'fa-tags', cat: 'Choices' },
+      { id: 'image_choice', label: 'Image Selection', icon: 'fa-image', cat: 'Choices' },
+      { id: 'ranking', label: 'Ranking Question', icon: 'fa-arrow-down-1-9', cat: 'Choices' },
+      { id: 'matrix', label: 'Matrix Question', icon: 'fa-table-cells', cat: 'Choices' },
+      // Ratings & Scales
+      { id: 'star_rating', label: 'Star Rating (1-5)', icon: 'fa-star', cat: 'Ratings' },
+      { id: 'heart_rating', label: 'Heart Rating (1-5)', icon: 'fa-heart', cat: 'Ratings' },
+      { id: 'emoji_mood', label: 'Emoji Mood', icon: 'fa-face-smile', cat: 'Ratings' },
+      { id: 'thumbs', label: 'Thumbs Up / Down', icon: 'fa-thumbs-up', cat: 'Ratings' },
+      { id: 'rating_scale', label: 'Rating Scale (1-10)', icon: 'fa-signal', cat: 'Ratings' },
+      { id: 'linear_scale', label: 'Linear Scale (1-5)', icon: 'fa-sliders', cat: 'Ratings' },
+      { id: 'nps', label: 'NPS Score (0-10)', icon: 'fa-gauge-high', cat: 'Ratings' },
+      { id: 'likert', label: 'Likert 5-Point', icon: 'fa-bars-staggered', cat: 'Ratings' },
+      // Date, Time & Media
+      { id: 'date', label: 'Date', icon: 'fa-calendar-days', cat: 'Date & Media' },
+      { id: 'time', label: 'Time', icon: 'fa-clock', cat: 'Date & Media' },
+      { id: 'datetime', label: 'Date & Time', icon: 'fa-calendar-plus', cat: 'Date & Media' },
+      { id: 'file_upload', label: 'File / Photo Upload', icon: 'fa-cloud-arrow-up', cat: 'Date & Media' },
+      { id: 'signature', label: 'Signature Text / ID', icon: 'fa-signature', cat: 'Date & Media' },
+      // Special & Layout
+      { id: 'start_stop_continue', label: 'Start / Stop / Continue', icon: 'fa-table-columns', cat: 'Special' },
+      { id: 'pros_cons', label: 'Pros & Cons', icon: 'fa-scale-unbalanced', cat: 'Special' },
+      { id: 'consent', label: 'Consent / Agreement', icon: 'fa-shield-check', cat: 'Special' },
+      { id: 'section_divider', label: 'Section Divider', icon: 'fa-heading', cat: 'Special' }
     ];
+
+    const Q_STYLE_COLORS = [
+      { id: 'brand', label: 'Royal Blue', border: 'border-l-brand-700', hex: '#1e40af' },
+      { id: 'gold', label: 'Gold', border: 'border-l-gold-500', hex: '#d4af37' },
+      { id: 'emerald', label: 'Emerald', border: 'border-l-emerald-500', hex: '#10b981' },
+      { id: 'rose', label: 'Rose', border: 'border-l-rose-500', hex: '#f43f5e' },
+      { id: 'violet', label: 'Violet', border: 'border-l-violet-500', hex: '#8b5cf6' },
+      { id: 'slate', label: 'Clean Slate', border: 'border-l-slate-400', hex: '#94a3b8' }
+    ];
+
+    const CHOICE_TYPES = ['multiple_choice', 'checkboxes', 'dropdown', 'image_choice', 'ranking', 'matrix', 'tag_selector'];
 
     // ==================== INITIAL APPLICATION STATE (CLEAN — ZERO DEMO DATA) ====================
     window.state = {
@@ -924,11 +958,14 @@
           </div>
 
           <div class="grid grid-cols-1 xl:grid-cols-4 gap-5">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm h-fit">
-              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Add Question (18 Types)</h4>
-              <div class="grid grid-cols-2 xl:grid-cols-1 gap-1.5 max-h-[60vh] overflow-y-auto pr-1">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm h-fit sticky top-20">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Add Question (${QUESTION_TYPES.length} Types)</h4>
+              </div>
+              <input type="text" placeholder="Search question type..." oninput="filterPaletteTypes(this.value)" class="w-full mb-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 outline-none focus:ring-2 focus:ring-gold-400" />
+              <div id="palette-type-list" class="grid grid-cols-2 xl:grid-cols-1 gap-1.5 max-h-[62vh] overflow-y-auto pr-1">
                 ${QUESTION_TYPES.map(qt => `
-                  <button onclick="addQuestionToBuilder('${qt.id}')" class="flex items-center gap-2.5 text-left px-3 py-2 rounded-xl text-xs font-medium bg-slate-50 dark:bg-slate-800/70 hover:bg-brand-50 dark:hover:bg-brand-900/40 hover:text-brand-800 dark:hover:text-gold-300 border border-transparent hover:border-brand-200 dark:hover:border-gold-500/30 transition">
+                  <button data-qt-label="${qt.label.toLowerCase()} ${qt.cat.toLowerCase()}" onclick="addQuestionToBuilder('${qt.id}')" class="palette-qt-btn flex items-center gap-2.5 text-left px-3 py-2 rounded-xl text-xs font-medium bg-slate-50 dark:bg-slate-800/70 hover:bg-brand-50 dark:hover:bg-brand-900/40 hover:text-brand-800 dark:hover:text-gold-300 border border-transparent hover:border-brand-200 dark:hover:border-gold-500/30 transition">
                     <i class="fa-solid ${qt.icon} w-4 text-center text-gold-600 dark:text-gold-400"></i>
                     <span class="truncate">${qt.label}</span>
                   </button>
@@ -965,31 +1002,88 @@
               </div>
 
               <div id="builder-questions-list" class="space-y-3">
-                ${survey.questions.map((q, idx) => `
-                  <div draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragover="handleDragOver(event)" ondrop="handleDrop(event, ${idx})" ondragend="handleDragEnd(event)" class="q-card bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm hover:border-gold-400/70 transition cursor-grab active:cursor-grabbing">
+                ${survey.questions.map((q, idx) => {
+                  const colorObj = Q_STYLE_COLORS.find(c => c.id === q.accent) || Q_STYLE_COLORS[0];
+                  const isChoice = CHOICE_TYPES.includes(q.type);
+                  const isScale = ['rating_scale', 'linear_scale', 'nps'].includes(q.type);
+                  return `
+                  <div draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragover="handleDragOver(event)" ondrop="handleDrop(event, ${idx})" ondragend="handleDragEnd(event)" class="q-card bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 border-l-4 ${colorObj.border} shadow-sm hover:border-gold-400/70 transition">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                      <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-grip-vertical text-slate-400"></i>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <i class="fa-solid fa-grip-vertical text-slate-400 cursor-grab"></i>
                         <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-900/50 text-brand-800 dark:text-gold-300">Q${idx + 1}</span>
-                        <input type="text" value="${(q.section || 'Section 1').replace(/"/g, '&quot;')}" oninput="updateQuestionField('${q.id}', 'section', this.value)" class="text-xs font-semibold bg-slate-100 dark:bg-slate-800 rounded-md px-2 py-0.5 w-32 outline-none" title="Section Name" />
-                        <span class="text-[11px] text-slate-400 uppercase font-medium">${QUESTION_TYPES.find(qt => qt.id === q.type)?.label || q.type}</span>
+                        <input type="text" value="${(q.section || 'Section 1').replace(/"/g, '&quot;')}" oninput="updateQuestionField('${q.id}', 'section', this.value)" class="text-xs font-semibold bg-slate-100 dark:bg-slate-800 rounded-md px-2 py-1 w-28 outline-none" title="Section Name" />
+                        <select onchange="changeQuestionType('${q.id}', this.value)" class="text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 outline-none" title="Switch Question Type">
+                          ${QUESTION_TYPES.map(qt => `<option value="${qt.id}" ${q.type === qt.id ? 'selected' : ''}>${qt.label}</option>`).join('')}
+                        </select>
                       </div>
-                      <div class="flex items-center gap-1.5">
+                      <div class="flex items-center gap-1">
                         <button onclick="improveQuestionWithAI('${q.id}')" class="text-[11px] font-semibold bg-gold-50 dark:bg-gold-900/30 text-gold-700 dark:text-gold-300 px-2.5 py-1 rounded-lg hover:bg-gold-100 transition" title="Improve wording with AI">
-                          <i class="fa-solid fa-sparkles mr-1"></i>AI Improve
+                          <i class="fa-solid fa-sparkles mr-1"></i>AI
                         </button>
+                        <button onclick="moveQuestion(${idx}, -1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" title="Move Up"><i class="fa-solid fa-arrow-up text-xs"></i></button>
+                        <button onclick="moveQuestion(${idx}, 1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" title="Move Down"><i class="fa-solid fa-arrow-down text-xs"></i></button>
                         <button onclick="duplicateQuestion('${q.id}')" class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" title="Duplicate"><i class="fa-regular fa-copy text-xs"></i></button>
                         <button onclick="deleteQuestion('${q.id}')" class="w-7 h-7 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-500" title="Delete"><i class="fa-regular fa-trash-can text-xs"></i></button>
                       </div>
                     </div>
-                    <input type="text" value="${q.title.replace(/"/g, '&quot;')}" oninput="updateQuestionField('${q.id}', 'title', this.value)" class="w-full text-sm font-semibold bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500 mb-3" />
 
-                    ${['multiple_choice','checkboxes','dropdown','image_choice','ranking','matrix'].includes(q.type) ? `
-                      <div class="mb-3">
-                        <label class="text-[11px] font-semibold text-slate-500">Options (comma-separated)</label>
-                        <input type="text" value="${(q.options || ['Option 1', 'Option 2']).join(', ')}" oninput="updateQuestionOptions('${q.id}', this.value)" class="mt-1 w-full text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 outline-none" />
+                    <input type="text" value="${q.title.replace(/"/g, '&quot;')}" oninput="updateQuestionField('${q.id}', 'title', this.value)" placeholder="Write your question..." class="w-full text-sm font-semibold bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500 mb-2" />
+
+                    ${isChoice ? `
+                      <div class="mb-3 space-y-1.5 bg-slate-50/70 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <div class="text-[11px] font-bold text-slate-500 mb-1">Editable Options</div>
+                        ${(q.options || ['Option 1', 'Option 2']).map((opt, oi) => `
+                          <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold text-slate-400 w-5">${oi + 1}.</span>
+                            <input type="text" value="${String(opt).replace(/"/g, '&quot;')}" oninput="updateSingleOption('${q.id}', ${oi}, this.value)" class="flex-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 outline-none focus:ring-1 focus:ring-brand-500" />
+                            <button onclick="removeSingleOption('${q.id}', ${oi})" class="w-6 h-6 rounded-md hover:bg-rose-100 dark:hover:bg-rose-950/60 text-rose-500 text-xs" title="Remove"><i class="fa-solid fa-xmark"></i></button>
+                          </div>
+                        `).join('')}
+                        <button onclick="addSingleOption('${q.id}')" class="mt-1 text-xs font-semibold text-brand-700 dark:text-gold-400 hover:underline"><i class="fa-solid fa-plus mr-1"></i>Add Option</button>
                       </div>
                     ` : ''}
+
+                    <!-- Convenient Style & Settings Panel -->
+                    <details class="mb-2 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+                      <summary class="px-3 py-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer flex items-center justify-between select-none">
+                        <span><i class="fa-solid fa-sliders text-gold-500 mr-1.5"></i>Style, Placeholder &amp; Field Settings</span>
+                        <span class="text-[10px] text-slate-400">${colorObj.label} • ${q.layout === 'horizontal' ? 'Horizontal' : 'Vertical'}</span>
+                      </summary>
+                      <div class="p-3 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs border-t border-slate-100 dark:border-slate-800">
+                        <div>
+                          <label class="text-[11px] font-semibold text-slate-500">Helper Text / Subtitle</label>
+                          <input type="text" value="${(q.helperText || '').replace(/"/g, '&quot;')}" oninput="updateQuestionField('${q.id}', 'helperText', this.value)" placeholder="Optional guidance for respondents" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs outline-none" />
+                        </div>
+                        <div>
+                          <label class="text-[11px] font-semibold text-slate-500">Input Placeholder</label>
+                          <input type="text" value="${(q.placeholder || '').replace(/"/g, '&quot;')}" oninput="updateQuestionField('${q.id}', 'placeholder', this.value)" placeholder="e.g., Type your answer here..." class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs outline-none" />
+                        </div>
+                        <div>
+                          <label class="text-[11px] font-semibold text-slate-500">Card Accent Style</label>
+                          <div class="flex items-center gap-1.5 mt-1.5">
+                            ${Q_STYLE_COLORS.map(c => `<button type="button" onclick="updateQuestionField('${q.id}', 'accent', '${c.id}'); renderActiveTab();" class="w-5 h-5 rounded-full border-2 ${q.accent === c.id ? 'border-slate-900 dark:border-white scale-110' : 'border-transparent'}" style="background:${c.hex}" title="${c.label}"></button>`).join('')}
+                          </div>
+                        </div>
+                        <div>
+                          <label class="text-[11px] font-semibold text-slate-500">Options Layout Style</label>
+                          <select onchange="updateQuestionField('${q.id}', 'layout', this.value); renderActiveTab();" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs outline-none">
+                            <option value="vertical" ${q.layout !== 'horizontal' ? 'selected' : ''}>Vertical List</option>
+                            <option value="horizontal" ${q.layout === 'horizontal' ? 'selected' : ''}>Horizontal Chips / Pills</option>
+                          </select>
+                        </div>
+                        ${isScale ? `
+                          <div>
+                            <label class="text-[11px] font-semibold text-slate-500">Low Label</label>
+                            <input type="text" value="${(q.lowLabel || 'Low').replace(/"/g, '&quot;')}" oninput="updateQuestionField('${q.id}', 'lowLabel', this.value)" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs outline-none" />
+                          </div>
+                          <div>
+                            <label class="text-[11px] font-semibold text-slate-500">High Label</label>
+                            <input type="text" value="${(q.highLabel || 'High').replace(/"/g, '&quot;')}" oninput="updateQuestionField('${q.id}', 'highLabel', this.value)" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs outline-none" />
+                          </div>
+                        ` : ''}
+                      </div>
+                    </details>
 
                     <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
                       <label class="flex items-center gap-2 cursor-pointer">
@@ -1002,7 +1096,8 @@
                       </div>
                     </div>
                   </div>
-                `).join('')}
+                `;
+                }).join('')}
               </div>
             </div>
           </div>
@@ -1035,6 +1130,56 @@
       const q = survey?.questions.find(i => i.id === qId);
       if (q) { q[field] = val; persistCloud(); }
     }
+    function filterPaletteTypes(q) {
+      const term = String(q || '').trim().toLowerCase();
+      document.querySelectorAll('.palette-qt-btn').forEach(btn => {
+        btn.style.display = (!term || (btn.dataset.qtLabel || '').includes(term)) ? '' : 'none';
+      });
+    }
+    function changeQuestionType(qId, newType) {
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      const q = survey?.questions.find(i => i.id === qId);
+      if (!q) return;
+      q.type = newType;
+      if (CHOICE_TYPES.includes(newType) && (!q.options || !q.options.length)) q.options = ['Option 1', 'Option 2', 'Option 3'];
+      persistCloud();
+      renderActiveTab();
+    }
+    function moveQuestion(idx, dir) {
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      if (!survey) return;
+      const target = idx + dir;
+      if (target < 0 || target >= survey.questions.length) return;
+      [survey.questions[idx], survey.questions[target]] = [survey.questions[target], survey.questions[idx]];
+      persistCloud();
+      renderActiveTab();
+    }
+    function updateSingleOption(qId, optIdx, val) {
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      const q = survey?.questions.find(i => i.id === qId);
+      if (!q) return;
+      q.options = q.options || ['Option 1', 'Option 2'];
+      q.options[optIdx] = val;
+      persistCloud();
+    }
+    function addSingleOption(qId) {
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      const q = survey?.questions.find(i => i.id === qId);
+      if (!q) return;
+      q.options = q.options || [];
+      q.options.push(`Option ${q.options.length + 1}`);
+      persistCloud();
+      renderActiveTab();
+    }
+    function removeSingleOption(qId, optIdx) {
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      const q = survey?.questions.find(i => i.id === qId);
+      if (!q || !q.options || q.options.length <= 1) return;
+      q.options.splice(optIdx, 1);
+      persistCloud();
+      renderActiveTab();
+    }
+
     function updateQuestionOptions(qId, val) {
       updateQuestionField(qId, 'options', val.split(',').map(s => s.trim()).filter(Boolean));
     }
@@ -1046,14 +1191,18 @@
         id: 'q-' + Date.now(),
         section: 'New Section',
         type,
-        title: `New ${label} prompt`,
+        title: type === 'consent' ? 'I agree and confirm the information provided is accurate.' : `New ${label} prompt`,
+        helperText: '',
+        placeholder: '',
+        accent: 'brand',
+        layout: 'vertical',
         required: false,
-        options: ['multiple_choice','checkboxes','dropdown','image_choice','ranking','matrix'].includes(type) ? ['Option A', 'Option B', 'Option C'] : [],
+        options: CHOICE_TYPES.includes(type) ? ['Option A', 'Option B', 'Option C'] : [],
         logic: ''
       });
       persistCloud();
       renderActiveTab();
-      showToast(`Added ${label} question`, 'success');
+      showToast(`Added ${label}`, 'success');
     }
     function duplicateQuestion(qId) {
       const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
@@ -1254,20 +1403,41 @@
 
     function renderRunnerInput(q, t) {
       const cls = 'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500';
-      if (q.type === 'long_text') return `<textarea data-qid="${q.id}" rows="3" class="${cls}" placeholder="Type your response..."></textarea>`;
-      if (q.type === 'multiple_choice') return `<div class="space-y-1.5">${(q.options || ['Option 1','Option 2']).map(o => `<label class="flex items-center gap-2 text-sm cursor-pointer"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
-      if (q.type === 'checkboxes') return `<div class="space-y-1.5">${(q.options || ['Option 1','Option 2']).map(o => `<label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
-      if (q.type === 'dropdown') return `<select data-qid="${q.id}" class="${cls}">${(q.options || ['Option 1','Option 2']).map(o => `<option value="${o}">${o}</option>`).join('')}</select>`;
-      if (q.type === 'yes_no') return `<div class="flex gap-4"><label class="flex items-center gap-2 text-sm"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="Yes" class="accent-brand-600" />${t.yes}</label><label class="flex items-center gap-2 text-sm"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="No" class="accent-brand-600" />${t.no}</label></div>`;
-      if (q.type === 'star_rating' || q.type === 'linear_scale') return `<select data-qid="${q.id}" class="${cls}"><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Average</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select>`;
-      if (q.type === 'rating_scale') return `<input data-qid="${q.id}" type="range" min="1" max="10" value="8" class="w-full accent-gold-500" />`;
-      if (q.type === 'date') return `<input data-qid="${q.id}" type="date" class="${cls}" />`;
-      if (q.type === 'time') return `<input data-qid="${q.id}" type="time" class="${cls}" />`;
-      if (q.type === 'number') return `<input data-qid="${q.id}" type="number" class="${cls}" />`;
-      if (q.type === 'email') return `<input data-qid="${q.id}" type="email" placeholder="name@example.com" class="${cls}" />`;
-      if (q.type === 'phone') return `<input data-qid="${q.id}" type="tel" placeholder="+91 98765 43210" class="${cls}" />`;
-      if (q.type === 'file_upload') return `<input data-qid="${q.id}" type="file" class="${cls}" />`;
-      return `<input data-qid="${q.id}" type="text" class="${cls}" placeholder="Enter answer..." />`;
+      const ph = (q.placeholder || '').replace(/"/g, '&quot;');
+      const helper = q.helperText ? `<p class="text-xs text-slate-400 mb-2">${q.helperText}</p>` : '';
+      const wrapCls = q.layout === 'horizontal' ? 'flex flex-wrap gap-2' : 'space-y-1.5';
+      const itemCls = q.layout === 'horizontal'
+        ? 'inline-flex items-center gap-2 text-sm cursor-pointer px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
+        : 'flex items-center gap-2 text-sm cursor-pointer';
+
+      if (q.type === 'section_divider') return `${helper}<hr class="border-gold-400/50 my-1" />`;
+      if (q.type === 'long_text') return `${helper}<textarea data-qid="${q.id}" rows="3" class="${cls}" placeholder="${ph || 'Type your response...'}"></textarea>`;
+      if (q.type === 'multiple_choice' || q.type === 'image_choice') return `${helper}<div class="${wrapCls}">${(q.options || ['Option 1','Option 2']).map(o => `<label class="${itemCls}"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
+      if (q.type === 'checkboxes' || q.type === 'tag_selector') return `${helper}<div class="${wrapCls}">${(q.options || ['Option 1','Option 2']).map(o => `<label class="${itemCls}"><input type="checkbox" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
+      if (q.type === 'dropdown' || q.type === 'ranking' || q.type === 'matrix') return `${helper}<select data-qid="${q.id}" class="${cls}"><option value="">-- Select --</option>${(q.options || ['Option 1','Option 2']).map(o => `<option value="${o}">${o}</option>`).join('')}</select>`;
+      if (q.type === 'yes_no') return `${helper}<div class="flex gap-4"><label class="${itemCls}"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="Yes" class="accent-brand-600" />${t.yes}</label><label class="${itemCls}"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="No" class="accent-brand-600" />${t.no}</label></div>`;
+      if (q.type === 'yes_no_maybe') return `${helper}<div class="flex flex-wrap gap-3">${['Yes','No','Maybe'].map(o => `<label class="${itemCls}"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
+      if (q.type === 'true_false') return `${helper}<div class="flex gap-4">${['True','False'].map(o => `<label class="${itemCls}"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
+      if (q.type === 'agree_disagree') return `${helper}<div class="flex gap-4">${['Agree','Disagree'].map(o => `<label class="${itemCls}"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
+      if (q.type === 'thumbs') return `${helper}<div class="flex gap-4">${['👍 Thumbs Up','👎 Thumbs Down'].map(o => `<label class="${itemCls}"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
+      if (q.type === 'emoji_mood') return `${helper}<div class="flex flex-wrap gap-2">${['😡 Poor','😕 Fair','😐 Okay','🙂 Good','🤩 Awesome'].map(o => `<label class="inline-flex items-center gap-1.5 text-sm cursor-pointer px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
+      if (q.type === 'likert') return `${helper}<div class="flex flex-wrap gap-2">${['Strongly Disagree','Disagree','Neutral','Agree','Strongly Agree'].map(o => `<label class="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
+      if (q.type === 'star_rating') return `${helper}<select data-qid="${q.id}" class="${cls}"><option value="5">★★★★★ (5 — Excellent)</option><option value="4">★★★★☆ (4 — Good)</option><option value="3">★★★☆☆ (3 — Average)</option><option value="2">★★☆☆☆ (2 — Fair)</option><option value="1">★☆☆☆☆ (1 — Poor)</option></select>`;
+      if (q.type === 'heart_rating') return `${helper}<select data-qid="${q.id}" class="${cls}"><option value="5">♥♥♥♥♥ (5 — Loved it)</option><option value="4">♥♥♥♥♡ (4 — Liked it)</option><option value="3">♥♥♥♡♡ (3 — Okay)</option><option value="2">♥♥♡♡♡ (2 — Fair)</option><option value="1">♥♡♡♡♡ (1 — Poor)</option></select>`;
+      if (q.type === 'linear_scale') return `${helper}<div class="flex items-center gap-2 text-xs text-slate-400 mb-1 justify-between"><span>${q.lowLabel || '1 (Low)'}</span><span>${q.highLabel || '5 (High)'}</span></div><input data-qid="${q.id}" type="range" min="1" max="5" value="4" class="w-full accent-gold-500" />`;
+      if (q.type === 'rating_scale' || q.type === 'nps') return `${helper}<div class="flex items-center gap-2 text-xs text-slate-400 mb-1 justify-between"><span>${q.lowLabel || (q.type === 'nps' ? '0 (Not Likely)' : '1 (Low)')}</span><span>${q.highLabel || '10 (Very Likely)'}</span></div><input data-qid="${q.id}" type="range" min="${q.type === 'nps' ? 0 : 1}" max="10" value="8" class="w-full accent-gold-500" />`;
+      if (q.type === 'start_stop_continue') return `${helper}<textarea data-qid="${q.id}" rows="3" class="${cls}" placeholder="${ph || 'Start: ... | Stop: ... | Continue: ...'}"></textarea>`;
+      if (q.type === 'pros_cons') return `${helper}<textarea data-qid="${q.id}" rows="3" class="${cls}" placeholder="${ph || 'Pros: ... | Cons: ...'}"></textarea>`;
+      if (q.type === 'consent') return `${helper}<label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" data-qid="${q.id}" value="Agreed" class="accent-brand-600" /> I agree &amp; confirm</label>`;
+      if (q.type === 'date') return `${helper}<input data-qid="${q.id}" type="date" class="${cls}" />`;
+      if (q.type === 'time') return `${helper}<input data-qid="${q.id}" type="time" class="${cls}" />`;
+      if (q.type === 'datetime') return `${helper}<input data-qid="${q.id}" type="datetime-local" class="${cls}" />`;
+      if (q.type === 'number') return `${helper}<input data-qid="${q.id}" type="number" class="${cls}" placeholder="${ph || 'Enter number...'}" />`;
+      if (q.type === 'email') return `${helper}<input data-qid="${q.id}" type="email" placeholder="${ph || 'name@example.com'}" class="${cls}" />`;
+      if (q.type === 'phone') return `${helper}<input data-qid="${q.id}" type="tel" placeholder="${ph || '+91 98765 43210'}" class="${cls}" />`;
+      if (q.type === 'website') return `${helper}<input data-qid="${q.id}" type="url" placeholder="${ph || 'https://...'}" class="${cls}" />`;
+      if (q.type === 'file_upload') return `${helper}<input data-qid="${q.id}" type="file" class="${cls}" />`;
+      return `${helper}<input data-qid="${q.id}" type="text" class="${cls}" placeholder="${ph || 'Enter answer...'}" />`;
     }
 
     function submitRunnerResponse() {
