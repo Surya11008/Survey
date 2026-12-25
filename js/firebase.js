@@ -1,17 +1,19 @@
-// Firebase Real-time Connection for Survey Zone (preserves existing sni-org-in connection)
+// Firebase Real-time Connection for Universal Survey Engine (preserves sni-org-in)
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
   collection,
   doc,
   setDoc,
+  updateDoc,
   deleteDoc,
   onSnapshot,
   query,
   orderBy,
   where,
   getDocs,
-  writeBatch
+  writeBatch,
+  increment
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -27,30 +29,29 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 
-// Stored under survey_attendance_data/survey_zone/... so existing firestore.rules work seamlessly
+// All stored under survey_attendance_data/survey_zone/... so existing firestore.rules allow read/write seamlessly
 const FORMS_COL = collection(db, 'survey_attendance_data', 'survey_zone', 'forms');
 const RESPONSES_COL = collection(db, 'survey_attendance_data', 'survey_zone', 'responses');
+const RECEIPTS_COL = collection(db, 'survey_attendance_data', 'survey_zone', 'receipts');
 
-const LOCAL_FORMS_KEY = 'survey_zone_forms_cache_v1';
-const LOCAL_RESPS_KEY = 'survey_zone_responses_cache_v1';
+const LOCAL_FORMS_KEY = 'survey_zone_forms_cache_v2';
+const LOCAL_RESPS_KEY = 'survey_zone_responses_cache_v2';
+const LOCAL_RECEIPTS_KEY = 'survey_zone_receipts_cache_v2';
 
 export function loadLocalCache() {
   try {
     return {
       forms: JSON.parse(localStorage.getItem(LOCAL_FORMS_KEY) || '[]'),
-      responses: JSON.parse(localStorage.getItem(LOCAL_RESPS_KEY) || '[]')
+      responses: JSON.parse(localStorage.getItem(LOCAL_RESPS_KEY) || '[]'),
+      receipts: JSON.parse(localStorage.getItem(LOCAL_RECEIPTS_KEY) || '[]')
     };
   } catch {
-    return { forms: [], responses: [] };
+    return { forms: [], responses: [], receipts: [] };
   }
 }
 
-function saveLocalForms(forms) {
-  try { localStorage.setItem(LOCAL_FORMS_KEY, JSON.stringify(forms)); } catch {}
-}
-
-function saveLocalResponses(responses) {
-  try { localStorage.setItem(LOCAL_RESPS_KEY, JSON.stringify(responses)); } catch {}
+function saveCache(key, data) {
+  try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
 }
 
 export function subscribeForms(onData, onStatus) {
@@ -59,7 +60,7 @@ export function subscribeForms(onData, onStatus) {
     q,
     (snap) => {
       const forms = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      saveLocalForms(forms);
+      saveCache(LOCAL_FORMS_KEY, forms);
       onData(forms);
       onStatus?.('synced', 'Firebase Live');
     },
@@ -76,12 +77,27 @@ export function subscribeResponses(onData, onStatus) {
     q,
     (snap) => {
       const responses = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      saveLocalResponses(responses);
+      saveCache(LOCAL_RESPS_KEY, responses);
       onData(responses);
     },
     (err) => {
       console.error('Responses sync error:', err);
       onStatus?.('error', 'Offline Cache');
+    }
+  );
+}
+
+export function subscribeReceipts(onData) {
+  const q = query(RECEIPTS_COL, orderBy('submittedAt', 'desc'));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const receipts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      saveCache(LOCAL_RECEIPTS_KEY, receipts);
+      onData(receipts);
+    },
+    (err) => {
+      console.error('Receipts sync error:', err);
     }
   );
 }
@@ -99,27 +115,45 @@ export async function saveFormToCloud(form) {
 
 export async function deleteFormFromCloud(formId) {
   await deleteDoc(doc(FORMS_COL, formId));
-  // Also clean up associated responses
-  try {
-    const q = query(RESPONSES_COL, where('formId', '==', formId));
-    const snap = await getDocs(q);
-    if (!snap.empty) {
-      const batch = writeBatch(db);
-      snap.docs.forEach((d) => batch.delete(d.ref));
-      await batch.commit();
+  for (const col of [RESPONSES_COL, RECEIPTS_COL]) {
+    try {
+      const q = query(col, where('formId', '==', formId));
+      const snap = await getDocs(q);
+      if (!snap.empty) {
+        const batch = writeBatch(db);
+        snap.docs.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+      }
+    } catch (err) {
+      console.warn('Cleanup warning:', err);
     }
-  } catch (err) {
-    console.warn('Could not clean responses for deleted form:', err);
   }
 }
 
 export async function submitResponseToCloud(response) {
   const payload = {
+    upvotes: 0,
     ...response,
     submittedAt: response.submittedAt || new Date().toISOString()
   };
   await setDoc(doc(RESPONSES_COL, payload.id), payload);
   return payload;
+}
+
+// Separate receipt collection so Anonymous Mode tracks "Submitted" without linking identity to answers
+export async function recordCompletionReceipt(receipt) {
+  const payload = {
+    ...receipt,
+    submittedAt: receipt.submittedAt || new Date().toISOString()
+  };
+  await setDoc(doc(RECEIPTS_COL, payload.id), payload);
+  return payload;
+}
+
+export async function upvoteResponseInCloud(responseId, delta = 1) {
+  await updateDoc(doc(RESPONSES_COL, responseId), {
+    upvotes: increment(delta)
+  });
 }
 
 export async function deleteResponseFromCloud(responseId) {
