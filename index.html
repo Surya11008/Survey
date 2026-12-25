@@ -99,8 +99,17 @@
   <!-- Print Area (hidden except during print) -->
   <div id="print-area" class="hidden"></div>
 
+  <!-- Standalone Public Survey Page (shown ONLY when ?survey=<id> link is opened — Dashboard stays completely hidden) -->
+  <div id="public-survey-page" class="hidden min-h-screen py-8 px-4 bg-slate-50 dark:bg-slate-950"></div>
+
   <!-- ==================== APP SHELL ==================== -->
-  <div class="flex min-h-screen w-full relative">
+  <div id="app-shell" class="flex min-h-screen w-full relative">
+  <script>
+    if (new URLSearchParams(window.location.search).get('survey')) {
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('public-survey-page').classList.remove('hidden');
+    }
+  </script>
 
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden"></div>
@@ -432,7 +441,11 @@
         if (Array.isArray(data.polls) && data.polls.length) window.state.polls = data.polls;
         if (Array.isArray(data.users) && data.users.length) window.state.users = data.users;
         if (Array.isArray(data.activities) && data.activities.length) window.state.activities = data.activities;
-        if (typeof window.renderActiveTab === 'function' && window.state.activeTab !== 'builder') {
+        if (window.publicSurveyId) {
+          if (!window.publicSurveySubmitted && typeof window.renderPublicSurveyPage === 'function') {
+            window.renderPublicSurveyPage(window.publicSurveyId);
+          }
+        } else if (typeof window.renderActiveTab === 'function' && window.state.activeTab !== 'builder') {
           window.renderActiveTab();
         }
         isRemoteApply = false;
@@ -1708,14 +1721,153 @@
       `;
     }
 
+    // ==================== STANDALONE PUBLIC SURVEY VIEW (?survey=<id>) ====================
+    window.publicSurveyId = new URLSearchParams(window.location.search).get('survey');
+    window.publicSurveySubmitted = false;
+
+    window.renderPublicSurveyPage = function renderPublicSurveyPage(surveyId) {
+      const shell = document.getElementById('app-shell');
+      const page = document.getElementById('public-survey-page');
+      if (shell) shell.classList.add('hidden');
+      if (!page) return;
+      page.classList.remove('hidden');
+
+      const s = state.surveys.find(i => i.id === surveyId);
+      if (!s) {
+        page.innerHTML = `
+          <div class="max-w-xl mx-auto mt-16 bg-white dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-800 shadow-lg text-center fade-in">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-gold-400 flex items-center justify-center text-2xl mb-4">
+              <i class="fa-solid fa-spinner fa-spin"></i>
+            </div>
+            <h2 class="text-xl font-bold text-brand-900 dark:text-white">Loading Survey...</h2>
+            <p class="text-sm text-slate-500 mt-2">Fetching your survey securely from Firebase. If this link is invalid or closed, please contact the organizer.</p>
+          </div>
+        `;
+        return;
+      }
+
+      document.title = `${s.title} — AuraSurvey Pro`;
+      const t = I18N[s.language || state.language] || I18N.en;
+
+      page.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-5 fade-in">
+          <!-- Branded Survey Header -->
+          <div class="bg-gradient-to-r from-brand-900 to-brand-800 text-white rounded-2xl p-6 sm:p-7 shadow-xl border-b-4 border-gold-500">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-gold-500/20 text-gold-300">
+                <i class="fa-solid fa-crown"></i> ${s.anonymous ? t.anonymous : 'Official Survey'}
+              </span>
+              <button onclick="toggleTheme()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-gold-300" title="Toggle Theme">
+                <i class="fa-solid fa-moon dark:hidden text-xs"></i>
+                <i class="fa-solid fa-sun hidden dark:block text-xs"></i>
+              </button>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">${s.title}</h1>
+            <p class="text-sm text-blue-100 mt-2">${s.description || ''}</p>
+          </div>
+
+          <!-- Respondent Form -->
+          <div id="public-runner-body" class="space-y-4">
+            ${!s.anonymous ? `
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Your Name <span class="text-rose-500">*</span></label>
+                <input id="public-respondent-name" type="text" placeholder="Enter your full name" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+            ` : `
+              <div class="text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-4 py-3 rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center gap-2">
+                <i class="fa-solid fa-user-secret text-sm"></i>
+                <span><strong>${t.anonymous}</strong> — Your identity is completely private and not recorded.</span>
+              </div>
+            `}
+
+            ${s.questions.map((q, idx) => `
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-gold-600 dark:text-gold-400 mb-1">${q.section || t.section}</div>
+                <label class="block text-sm sm:text-base font-semibold text-slate-800 dark:text-white mb-3">
+                  ${idx + 1}. ${q.title} ${q.required ? '<span class="text-rose-500">*</span>' : ''}
+                </label>
+                ${renderRunnerInput(q, t)}
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Submit Footer -->
+          <div class="flex items-center justify-end pt-2 pb-10">
+            <button onclick="submitPublicSurvey('${s.id}')" class="w-full sm:w-auto bg-gradient-to-r from-brand-800 to-brand-950 hover:from-brand-700 hover:to-brand-900 text-white font-bold px-8 py-3.5 rounded-xl text-sm shadow-lg border border-gold-400/50 transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-paper-plane text-gold-400"></i>
+              <span>${t.submit}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    };
+
+    window.submitPublicSurvey = function submitPublicSurvey(surveyId) {
+      const s = state.surveys.find(i => i.id === surveyId);
+      if (!s) return;
+
+      const nameEl = document.getElementById('public-respondent-name');
+      if (!s.anonymous && nameEl && !nameEl.value.trim()) {
+        return showToast('Please enter your name before submitting.', 'warning');
+      }
+
+      const answers = {};
+      for (const q of s.questions) {
+        const els = document.querySelectorAll(`#public-runner-body [data-qid="${q.id}"]`);
+        let val = '';
+        if (q.type === 'multiple_choice' || q.type === 'yes_no') {
+          const checked = [...els].find(e => e.checked);
+          val = checked ? checked.value : '';
+        } else if (q.type === 'checkboxes') {
+          val = [...els].filter(e => e.checked).map(e => e.value).join(', ');
+        } else if (els[0]) {
+          val = els[0].value || '';
+        }
+        if (q.required && !String(val).trim()) {
+          return showToast(`Please answer required question: "${q.title}"`, 'warning');
+        }
+        answers[q.id] = val;
+      }
+
+      const newResp = {
+        id: 'res-' + Date.now(),
+        surveyId: s.id,
+        respondentName: s.anonymous ? 'Anonymous' : (nameEl?.value.trim() || 'Guest Respondent'),
+        date: new Date().toISOString().split('T')[0],
+        answers
+      };
+
+      state.responses.unshift(newResp);
+      logActivity(`New response submitted to "${s.title}"`, 'fa-inbox', 'text-emerald-500');
+      window.publicSurveySubmitted = true;
+      persistCloud();
+
+      const page = document.getElementById('public-survey-page');
+      page.innerHTML = `
+        <div class="max-w-xl mx-auto mt-12 bg-white dark:bg-slate-900 rounded-2xl p-8 sm:p-10 border-t-4 border-t-gold-500 border border-slate-200 dark:border-slate-800 shadow-xl text-center fade-in">
+          <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-3xl mb-4">
+            <i class="fa-solid fa-circle-check"></i>
+          </div>
+          <h2 class="text-2xl font-extrabold text-brand-900 dark:text-white">Thank You!</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300 mt-2">Your response for <strong>${s.title}</strong> has been securely recorded.</p>
+          ${!s.anonymous ? `
+            <button onclick="printCertificate('${newResp.id}')" class="mt-6 inline-flex items-center gap-2 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-brand-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow-md transition">
+              <i class="fa-solid fa-award"></i> Download Completion Certificate
+            </button>
+          ` : ''}
+          <p class="text-xs text-slate-400 mt-6">You may now safely close this window.</p>
+        </div>
+      `;
+      showToast('Response submitted successfully!', 'success');
+    };
+
     // ==================== INITIAL BOOT ====================
     window.addEventListener('DOMContentLoaded', () => {
-      switchTab('dashboard');
-      updateWatermark();
-      const params = new URLSearchParams(window.location.search);
-      const directSurvey = params.get('survey');
-      if (directSurvey && state.surveys.some(s => s.id === directSurvey)) {
-        openSurveyRunner(directSurvey);
+      if (window.publicSurveyId) {
+        renderPublicSurveyPage(window.publicSurveyId);
+      } else {
+        switchTab('dashboard');
+        updateWatermark();
       }
     });
   </script>
