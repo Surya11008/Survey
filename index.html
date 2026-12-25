@@ -2,112 +2,150 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Survey Zone — Create Surveys, Polls, Feedback &amp; More</title>
-  <meta name="description" content="Create, share, and analyze Surveys, Live Polls, Feedback Forms, Event RSVPs, Quizzes, and Suggestion Boxes in real time." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#312e81" />
+  <title>Survey Zone — Universal Internal Survey &amp; Feedback Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="app">
-    <!-- Top Navigation Bar -->
-    <header class="topbar" id="topbar">
-      <div class="topbar-inner">
-        <a href="#/" class="brand" id="brand-link">
-          <div class="brand-icon">
-            <i data-lucide="layers"></i>
-          </div>
+  <!-- Dynamic Tamper-Resistant SVG Background Watermark Layer -->
+  <div id="global-watermark" class="svg-watermark-layer hidden" aria-hidden="true"></div>
+
+  <div class="portal-shell" id="portal-shell">
+    <!-- Collapsible Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <a href="#/" class="brand">
+          <div class="brand-icon"><i data-lucide="layers"></i></div>
           <div class="brand-text">
-            <span class="brand-name">Survey Zone</span>
-            <span class="brand-sub">s.sni.org.in</span>
+            <span class="brand-name" data-i18n="appTitle">Survey Zone</span>
+            <span class="brand-sub" data-i18n="appSub">Internal Executive Portal</span>
           </div>
         </a>
+        <button class="icon-btn mobile-only" id="close-sidebar-btn" aria-label="Close menu">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
 
-        <nav class="topbar-nav" id="topbar-nav">
-          <a href="#/" class="nav-link" data-route="home">
-            <i data-lucide="layout-grid"></i>
-            <span>Hub</span>
-          </a>
-          <a href="#/create" class="nav-link" data-route="create">
-            <i data-lucide="plus-circle"></i>
-            <span>Create New</span>
-          </a>
-        </nav>
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <a href="#/" class="side-link" data-route="dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span data-i18n="navDashboard">Dashboard</span>
+        </a>
+        <a href="#/builder" class="side-link" data-route="builder">
+          <i data-lucide="sliders"></i>
+          <span data-i18n="navBuilder">Survey Studio</span>
+        </a>
+        <a href="#/take" class="side-link" data-route="take">
+          <i data-lucide="clipboard-check"></i>
+          <span data-i18n="navTake">Take Survey</span>
+        </a>
+        <a href="#/templates" class="side-link" data-route="templates">
+          <i data-lucide="layout-template"></i>
+          <span data-i18n="navTemplates">Templates</span>
+        </a>
+        <a href="#/analytics" class="side-link" data-route="analytics">
+          <i data-lucide="bar-chart-3"></i>
+          <span data-i18n="navAnalytics">Analytics &amp; AI</span>
+        </a>
+        <a href="#/integrations" class="side-link" data-route="integrations">
+          <i data-lucide="shield-check"></i>
+          <span data-i18n="navIntegrations">Integrations &amp; Security</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="rbac-card">
+          <div class="small muted-text" style="margin-bottom:0.35rem;font-weight:700;">Active Identity / RBAC</div>
+          <select id="role-switcher" class="select" style="padding:0.42rem 0.6rem;font-size:0.8rem;"></select>
+          <button class="btn btn-secondary btn-sm" id="google-auth-btn" style="width:100%;margin-top:0.5rem;">
+            <i data-lucide="log-in"></i>
+            <span>Google Sign-In</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn" id="toggle-sidebar-btn" title="Toggle Sidebar">
+            <i data-lucide="panel-left"></i>
+          </button>
+          <div id="topbar-breadcrumb" class="topbar-crumb">Executive Dashboard</div>
+        </div>
 
         <div class="topbar-actions">
-          <div id="auth-header-slot"></div>
+          <button class="pill-btn hidden" id="offline-queue-btn" title="Flush Offline Sync Queue">
+            <i data-lucide="cloud-off"></i>
+            <span id="offline-queue-count">0 queued</span>
+          </button>
+
+          <button class="pill-btn" id="lang-toggle-btn" title="Switch English / Telugu">
+            <i data-lucide="languages"></i>
+            <span id="lang-label">EN / తెలుగు</span>
+          </button>
+
           <div class="sync-pill" id="sync-badge" title="Firebase Real-time Connection">
             <span class="sync-dot"></span>
             <span class="sync-label">Connecting...</span>
           </div>
-          <button class="icon-btn" id="theme-toggle" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+
+          <button class="icon-btn" id="theme-toggle" title="Toggle Dark/Light Mode">
             <i data-lucide="moon"></i>
           </button>
         </div>
-      </div>
-    </header>
+      </header>
 
-    <!-- Main Dynamic View Container -->
-    <main class="main-container" id="view-root">
-      <div class="loading-screen">
-        <div class="spinner"></div>
-        <p>Loading Survey Zone...</p>
-      </div>
-    </main>
+      <main class="main-container" id="view-root">
+        <div class="loading-screen">
+          <div class="spinner"></div>
+          <p>Initializing Universal Survey Portal...</p>
+        </div>
+      </main>
+    </div>
   </div>
 
-  <!-- Share Modal -->
+  <!-- Share, QR, WhatsApp, Embed & Kiosk Modal -->
   <div class="modal-backdrop hidden" id="share-modal">
-    <div class="modal-card">
+    <div class="modal-card modal-lg">
       <div class="modal-header">
         <div>
-          <h3 id="share-modal-title">Share Form</h3>
-          <p class="muted-text" id="share-modal-sub">Anyone with this link can respond immediately</p>
+          <h3 id="share-modal-title">Distribute Survey</h3>
+          <p class="muted-text small">Short link, QR code, WhatsApp card, Embed snippet, and Kiosk Mode</p>
         </div>
-        <button class="icon-btn" id="close-share-modal" aria-label="Close">
-          <i data-lucide="x"></i>
-        </button>
+        <button class="icon-btn" id="close-share-modal"><i data-lucide="x"></i></button>
       </div>
-      <div class="modal-body">
-        <label class="field-label">Direct Share Link</label>
-        <div class="copy-row">
-          <input type="text" id="share-url-input" class="input mono" readonly />
-          <button class="btn btn-primary" id="copy-share-url">
-            <i data-lucide="copy"></i>
-            <span>Copy</span>
-          </button>
-        </div>
-        <div class="qr-box">
-          <img id="share-qr-img" alt="QR Code" />
-          <p class="muted-text small">Scan with any phone camera to open directly</p>
-        </div>
-        <div class="tracked-link-box">
-          <label class="field-label" style="margin-bottom:0.35rem;">Personalized Tracked Link (No Name / No Login Needed)</label>
-          <p class="muted-text small" style="margin-bottom:0.5rem;">Enter a member's Gmail or Name to generate a direct link that auto-identifies them silently:</p>
-          <div class="copy-row">
-            <input type="text" id="tracked-user-input" class="input" placeholder="e.g., ravi@gmail.com" />
-            <button class="btn btn-secondary" id="copy-tracked-url">
-              <i data-lucide="link"></i>
-              <span>Copy Link</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <div class="modal-body" id="share-modal-body"></div>
       <div class="modal-footer">
-        <a id="share-open-link" href="#/" class="btn btn-secondary">
-          <i data-lucide="external-link"></i>
-          <span>Open Form</span>
-        </a>
         <button class="btn btn-primary" id="done-share-modal">Done</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification Container -->
+  <!-- Generic Reusable Modal (Question Bank, Certificate, Audit) -->
+  <div class="modal-backdrop hidden" id="generic-modal">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="generic-modal-title">Modal</h3>
+          <p class="muted-text small" id="generic-modal-sub"></p>
+        </div>
+        <button class="icon-btn" id="close-generic-modal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" id="generic-modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="done-generic-modal">Close</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-container" id="toast-container"></div>
 
   <script type="module" src="js/app.js"></script>

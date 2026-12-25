@@ -1,4 +1,4 @@
-// Firebase Real-time Connection + Google Authentication for Survey Zone (sni-org-in)
+// Firebase Real-time Sync + Google OAuth 2.0 + Offline Queue + Google Apps Script Webhook (sni-org-in)
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getAuth,
@@ -59,132 +59,210 @@ export function subscribeAuth(callback) {
   });
 }
 
-// All stored under survey_attendance_data/survey_zone/... so existing firestore.rules allow read/write seamlessly
-const FORMS_COL = collection(db, 'survey_attendance_data', 'survey_zone', 'forms');
-const RESPONSES_COL = collection(db, 'survey_attendance_data', 'survey_zone', 'responses');
-const RECEIPTS_COL = collection(db, 'survey_attendance_data', 'survey_zone', 'receipts');
+// Collections under survey_attendance_data/survey_portal/... (allowed by existing firestore.rules)
+const SURVEYS_COL = collection(db, 'survey_attendance_data', 'survey_portal', 'surveys');
+const RESPONSES_COL = collection(db, 'survey_attendance_data', 'survey_portal', 'responses');
+const SUBMISSIONS_COL = collection(db, 'survey_attendance_data', 'survey_portal', 'submissions_log');
+const CARE_COL = collection(db, 'survey_attendance_data', 'survey_portal', 'care_tasks');
+const AUDIT_COL = collection(db, 'survey_attendance_data', 'survey_portal', 'audit_log');
 
-const LOCAL_FORMS_KEY = 'survey_zone_forms_cache_v2';
-const LOCAL_RESPS_KEY = 'survey_zone_responses_cache_v2';
-const LOCAL_RECEIPTS_KEY = 'survey_zone_receipts_cache_v2';
+const KEYS = {
+  surveys: 'sz_portal_surveys_v3',
+  responses: 'sz_portal_responses_v3',
+  submissions: 'sz_portal_submissions_v3',
+  careTasks: 'sz_portal_care_v3',
+  audit: 'sz_portal_audit_v3',
+  offlineQueue: 'sz_portal_offline_queue_v3',
+  integrations: 'sz_portal_integrations_v3'
+};
 
-export function loadLocalCache() {
+function readLS(key, fallback) {
   try {
-    return {
-      forms: JSON.parse(localStorage.getItem(LOCAL_FORMS_KEY) || '[]'),
-      responses: JSON.parse(localStorage.getItem(LOCAL_RESPS_KEY) || '[]'),
-      receipts: JSON.parse(localStorage.getItem(LOCAL_RECEIPTS_KEY) || '[]')
-    };
-  } catch {
-    return { forms: [], responses: [], receipts: [] };
-  }
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
 }
 
-function saveCache(key, data) {
-  try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+function writeLS(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
 }
 
-export function subscribeForms(onData, onStatus) {
-  const q = query(FORMS_COL, orderBy('updatedAt', 'desc'));
-  return onSnapshot(
-    q,
-    (snap) => {
-      const forms = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      saveCache(LOCAL_FORMS_KEY, forms);
-      onData(forms);
-      onStatus?.('synced', 'Firebase Live');
-    },
-    (err) => {
-      console.error('Forms sync error:', err);
-      onStatus?.('error', 'Offline Cache');
-    }
-  );
-}
-
-export function subscribeResponses(onData, onStatus) {
-  const q = query(RESPONSES_COL, orderBy('submittedAt', 'desc'));
-  return onSnapshot(
-    q,
-    (snap) => {
-      const responses = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      saveCache(LOCAL_RESPS_KEY, responses);
-      onData(responses);
-    },
-    (err) => {
-      console.error('Responses sync error:', err);
-      onStatus?.('error', 'Offline Cache');
-    }
-  );
-}
-
-export function subscribeReceipts(onData) {
-  const q = query(RECEIPTS_COL, orderBy('submittedAt', 'desc'));
-  return onSnapshot(
-    q,
-    (snap) => {
-      const receipts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      saveCache(LOCAL_RECEIPTS_KEY, receipts);
-      onData(receipts);
-    },
-    (err) => {
-      console.error('Receipts sync error:', err);
-    }
-  );
-}
-
-export async function saveFormToCloud(form) {
-  const now = new Date().toISOString();
-  const payload = {
-    ...form,
-    createdAt: form.createdAt || now,
-    updatedAt: now
+export function loadLocalPortalState() {
+  return {
+    surveys: readLS(KEYS.surveys, []),
+    responses: readLS(KEYS.responses, []),
+    submissions: readLS(KEYS.submissions, []),
+    careTasks: readLS(KEYS.careTasks, []),
+    auditLog: readLS(KEYS.audit, []),
+    offlineQueue: readLS(KEYS.offlineQueue, []),
+    integrations: readLS(KEYS.integrations, {
+      webhookUrl: '',
+      sheetsId: '',
+      autoSyncSheets: false,
+      directoryEndpoint: ''
+    })
   };
-  await setDoc(doc(FORMS_COL, payload.id), payload);
+}
+
+export function saveIntegrationsConfig(cfg) {
+  writeLS(KEYS.integrations, cfg);
+}
+
+export function getOfflineQueue() {
+  return readLS(KEYS.offlineQueue, []);
+}
+
+export function enqueueOfflineItem(item) {
+  const q = getOfflineQueue();
+  q.push({ ...item, queuedAt: new Date().toISOString() });
+  writeLS(KEYS.offlineQueue, q);
+  return q;
+}
+
+export async function flushOfflineQueue() {
+  const q = getOfflineQueue();
+  if (!q.length) return { flushed: 0, remaining: 0 };
+  const remaining = [];
+  let flushed = 0;
+  for (const item of q) {
+    try {
+      if (item.kind === 'response') await setDoc(doc(RESPONSES_COL, item.payload.id), item.payload);
+      if (item.kind === 'submission') await setDoc(doc(SUBMISSIONS_COL, item.payload.id), item.payload);
+      flushed++;
+    } catch {
+      remaining.push(item);
+    }
+  }
+  writeLS(KEYS.offlineQueue, remaining);
+  return { flushed, remaining: remaining.length };
+}
+
+export function subscribePortalData(callbacks) {
+  const unsubs = [];
+
+  unsubs.push(onSnapshot(
+    query(SURVEYS_COL, orderBy('updatedAt', 'desc')),
+    (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      writeLS(KEYS.surveys, list);
+      callbacks.onSurveys?.(list);
+      callbacks.onStatus?.('synced', 'Firebase Live');
+    },
+    () => callbacks.onStatus?.('error', 'Local Mode')
+  ));
+
+  unsubs.push(onSnapshot(
+    query(RESPONSES_COL, orderBy('submittedAt', 'desc')),
+    (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      writeLS(KEYS.responses, list);
+      callbacks.onResponses?.(list);
+    },
+    () => {}
+  ));
+
+  unsubs.push(onSnapshot(
+    query(SUBMISSIONS_COL, orderBy('submittedAt', 'desc')),
+    (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      writeLS(KEYS.submissions, list);
+      callbacks.onSubmissions?.(list);
+    },
+    () => {}
+  ));
+
+  unsubs.push(onSnapshot(
+    query(CARE_COL, orderBy('createdAt', 'desc')),
+    (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      writeLS(KEYS.careTasks, list);
+      callbacks.onCareTasks?.(list);
+    },
+    () => {}
+  ));
+
+  unsubs.push(onSnapshot(
+    query(AUDIT_COL, orderBy('timestamp', 'desc')),
+    (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      writeLS(KEYS.audit, list);
+      callbacks.onAudit?.(list);
+    },
+    () => {}
+  ));
+
+  return () => unsubs.forEach((u) => { try { u(); } catch {} });
+}
+
+export async function saveSurveyToCloud(survey) {
+  const now = new Date().toISOString();
+  const payload = { ...survey, createdAt: survey.createdAt || now, updatedAt: now };
+  await setDoc(doc(SURVEYS_COL, payload.id), payload);
   return payload;
 }
 
-export async function deleteFormFromCloud(formId) {
-  await deleteDoc(doc(FORMS_COL, formId));
-  for (const col of [RESPONSES_COL, RECEIPTS_COL]) {
+export async function deleteSurveyFromCloud(surveyId) {
+  await deleteDoc(doc(SURVEYS_COL, surveyId));
+  for (const col of [RESPONSES_COL, SUBMISSIONS_COL]) {
     try {
-      const q = query(col, where('formId', '==', formId));
-      const snap = await getDocs(q);
+      const snap = await getDocs(query(col, where('surveyId', '==', surveyId)));
       if (!snap.empty) {
         const batch = writeBatch(db);
         snap.docs.forEach((d) => batch.delete(d.ref));
         await batch.commit();
       }
-    } catch (err) {
-      console.warn('Cleanup warning:', err);
-    }
+    } catch {}
   }
 }
 
-export async function submitResponseToCloud(response) {
-  const payload = {
-    upvotes: 0,
-    ...response,
-    submittedAt: response.submittedAt || new Date().toISOString()
-  };
-  await setDoc(doc(RESPONSES_COL, payload.id), payload);
-  return payload;
-}
-
-export async function recordCompletionReceipt(receipt) {
-  const payload = {
-    ...receipt,
-    submittedAt: receipt.submittedAt || new Date().toISOString()
-  };
-  await setDoc(doc(RECEIPTS_COL, payload.id), payload);
-  return payload;
+export async function submitResponseToCloud(response, submissionLog = null) {
+  const payload = { upvotes: 0, ...response, submittedAt: response.submittedAt || new Date().toISOString() };
+  try {
+    await setDoc(doc(RESPONSES_COL, payload.id), payload);
+    if (submissionLog) {
+      await setDoc(doc(SUBMISSIONS_COL, submissionLog.id), submissionLog);
+    }
+    // Fire Google Apps Script webhook if configured
+    const cfg = loadLocalPortalState().integrations;
+    if (cfg?.webhookUrl && cfg.autoSyncSheets) {
+      sendWebhookPayload(cfg.webhookUrl, { event: 'survey_response', response: payload }).catch(() => {});
+    }
+    return { queued: false, payload };
+  } catch (err) {
+    enqueueOfflineItem({ kind: 'response', payload });
+    if (submissionLog) enqueueOfflineItem({ kind: 'submission', payload: submissionLog });
+    return { queued: true, payload };
+  }
 }
 
 export async function upvoteResponseInCloud(responseId, delta = 1) {
-  await updateDoc(doc(RESPONSES_COL, responseId), {
-    upvotes: increment(delta)
-  });
+  await updateDoc(doc(RESPONSES_COL, responseId), { upvotes: increment(delta) });
 }
 
-export async function deleteResponseFromCloud(responseId) {
-  await deleteDoc(doc(RESPONSES_COL, responseId));
+export async function saveCareTaskToCloud(task) {
+  const payload = { ...task, createdAt: task.createdAt || new Date().toISOString() };
+  await setDoc(doc(CARE_COL, payload.id), payload);
+  return payload;
+}
+
+export async function logAuditEvent(action, actor, target = '') {
+  const entry = {
+    id: `aud_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+    action,
+    actor,
+    target,
+    timestamp: new Date().toISOString()
+  };
+  try { await setDoc(doc(AUDIT_COL, entry.id), entry); } catch {}
+  return entry;
+}
+
+export async function sendWebhookPayload(url, data) {
+  const res = await fetch(url, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  return res;
 }

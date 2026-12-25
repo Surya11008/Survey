@@ -1,4 +1,4 @@
-// Universal Survey Engine — 4 Categories, 15 Templates, Question Types & Core Settings
+// Universal Internal Survey Portal — 25 Core & Special Question Types + 7 Special Templates + Blank Canvas
 
 export const ACCENT_COLORS = [
   '#4f46e5', // Indigo
@@ -11,423 +11,178 @@ export const ACCENT_COLORS = [
   '#14b8a6'  // Teal
 ];
 
-export const SURVEY_CATEGORIES = [
-  {
-    id: 'regular_tracking',
-    name: 'Regular Tracking',
-    icon: 'activity',
-    color: '#4f46e5',
-    description: 'Recurring pulse check-ins, self-assessments, growth tracking, and field visiting logs.'
-  },
-  {
-    id: 'events_ops',
-    name: 'Events & Operations',
-    icon: 'calendar-check',
-    color: '#0ea5e9',
-    description: 'Readiness checks, attendance confirmations, post-event feedback, and live polls.'
-  },
-  {
-    id: 'people_culture',
-    name: 'People & Culture',
-    icon: 'users',
-    color: '#ec4899',
-    description: 'Anonymous 360° leader feedback, onboarding/exit surveys, needs assessment, and skill mapping.'
-  },
-  {
-    id: 'interactive_learning',
-    name: 'Interactive & Learning',
-    icon: 'sparkles',
-    color: '#f59e0b',
-    description: 'Auto-scoring quizzes, upvotable suggestion boxes, and scenario/case-study surveys.'
-  }
-];
-
-export const TARGET_ROLES = [
-  'All Members',
-  'Group Leaders',
-  'Unit Leaders',
-  'Core Team / Admin'
-];
-
-export const RECURRING_OPTIONS = [
-  { id: 'none', label: 'One-time (No Repeat)' },
-  { id: 'weekly', label: 'Weekly Cycle' },
-  { id: 'biweekly', label: 'Bi-Weekly Cycle' },
-  { id: 'monthly', label: 'Monthly Cycle' }
-];
-
-export const QUESTION_GROUPS = [
-  { id: 'text', name: 'Text & Contact', color: '#4f46e5' },
-  { id: 'choices', name: 'Choices & Voting', color: '#0ea5e9' },
-  { id: 'ratings', name: 'Ratings & Scales', color: '#ec4899' },
-  { id: 'datetime', name: 'Date, Time & Place', color: '#10b981' },
-  { id: 'media', name: 'Media & Interactive', color: '#f59e0b' },
-  { id: 'layout', name: 'Layout & Consent', color: '#8b5cf6' }
+export const QUESTION_PALETTE_GROUPS = [
+  { id: 'core', name: 'Core Inputs (1–15)', color: '#4f46e5' },
+  { id: 'special', name: 'Special & Interactive (16–25)', color: '#ec4899' },
+  { id: 'layout', name: 'Structure & Media Embeds', color: '#10b981' }
 ];
 
 export const QUESTION_TYPES = [
-  // 1. Text & Contact (8)
-  { id: 'short_text', label: 'Short Answer', icon: 'type', group: 'text', color: '#4f46e5' },
-  { id: 'long_text', label: 'Paragraph', icon: 'align-left', group: 'text', color: '#6366f1' },
-  { id: 'full_name', label: 'Full Name', icon: 'user', group: 'text', color: '#4338ca' },
-  { id: 'email', label: 'Email Address', icon: 'mail', group: 'text', color: '#3b82f6' },
-  { id: 'phone', label: 'Phone / WhatsApp', icon: 'phone', group: 'text', color: '#2563eb' },
-  { id: 'number', label: 'Number / Age', icon: 'hash', group: 'text', color: '#1d4ed8' },
-  { id: 'website', label: 'Website / URL', icon: 'globe', group: 'text', color: '#0284c7' },
-  { id: 'address', label: 'Address / City', icon: 'home', group: 'text', color: '#0369a1' },
+  // Core Inputs (1–15)
+  { id: 'short_text', label: 'Short Text', icon: 'type', group: 'core', color: '#4f46e5' },
+  { id: 'long_text', label: 'Long Paragraph', icon: 'align-left', group: 'core', color: '#6366f1' },
+  { id: 'radio', label: 'Single Choice (Radio)', icon: 'circle-dot', group: 'core', color: '#0ea5e9' },
+  { id: 'checkbox', label: 'Multi-Choice (Checkbox)', icon: 'check-square', group: 'core', color: '#06b6d4' },
+  { id: 'searchable_dropdown', label: 'Searchable Dropdown', icon: 'search', group: 'core', color: '#0284c7' },
+  { id: 'yes_no_maybe', label: 'Yes / No / Maybe', icon: 'toggle-left', group: 'core', color: '#14b8a6' },
+  { id: 'rating', label: 'Star / Emoji Rating', icon: 'star', group: 'core', color: '#f59e0b' },
+  { id: 'linear_scale', label: 'Linear Scale (1–10)', icon: 'sliders-horizontal', group: 'core', color: '#8b5cf6' },
+  { id: 'nps', label: 'NPS (0–10)', icon: 'gauge', group: 'core', color: '#a855f7' },
+  { id: 'matrix', label: 'Matrix / Grid Choice', icon: 'table', group: 'core', color: '#3b82f6' },
+  { id: 'ranking', label: 'Drag-and-Drop Ranking', icon: 'list-ordered', group: 'core', color: '#2563eb' },
+  { id: 'point_allocator', label: '100-Point Allocator', icon: 'pie-chart', group: 'core', color: '#7c3aed' },
+  { id: 'image_choice', label: 'Image Choice Cards', icon: 'image', group: 'core', color: '#db2777' },
+  { id: 'datetime_slot', label: 'Date & Time Slot', icon: 'calendar-clock', group: 'core', color: '#10b981' },
+  { id: 'file_upload', label: 'File / Photo / PDF', icon: 'paperclip', group: 'core', color: '#059669' },
 
-  // 2. Choices & Voting (8)
-  { id: 'radio', label: 'Multiple Choice', icon: 'circle-dot', group: 'choices', color: '#0ea5e9' },
-  { id: 'checkbox', label: 'Checkboxes', icon: 'check-square', group: 'choices', color: '#06b6d4' },
-  { id: 'dropdown', label: 'Dropdown Select', icon: 'chevron-down-circle', group: 'choices', color: '#0891b2' },
-  { id: 'yes_no', label: 'Yes / No', icon: 'toggle-left', group: 'choices', color: '#14b8a6' },
-  { id: 'true_false', label: 'True / False', icon: 'check-circle', group: 'choices', color: '#0d9488' },
-  { id: 'agree_disagree', label: 'Agree / Disagree', icon: 'scale', group: 'choices', color: '#059669' },
-  { id: 'multi_tag', label: 'Quick Tag Chips', icon: 'tags', group: 'choices', color: '#0284c7' },
-  { id: 'ranking', label: 'Priority Ranking', icon: 'list-ordered', group: 'choices', color: '#2563eb' },
+  // Special & Interactive Inputs (16–25)
+  { id: 'voice_note', label: 'Voice Note (Audio)', icon: 'mic', group: 'special', color: '#f97316' },
+  { id: 'signature', label: 'Digital Signature Pad', icon: 'pen-tool', group: 'special', color: '#ea580c' },
+  { id: 'gps_location', label: 'Live GPS / Location Pin', icon: 'map-pin', group: 'special', color: '#16a34a' },
+  { id: 'qr_scanner', label: 'QR / Member ID Scanner', icon: 'qr-code', group: 'special', color: '#0d9488' },
+  { id: 'calculated', label: 'Calculated Number Field', icon: 'calculator', group: 'special', color: '#4338ca' },
+  { id: 'start_stop_continue', label: 'Start / Stop / Continue', icon: 'columns-3', group: 'special', color: '#ec4899' },
+  { id: 'pros_cons', label: 'Pros & Cons Split', icon: 'scale', group: 'special', color: '#e11d48' },
+  { id: 'range_slider', label: 'Range Slider (0–100)', icon: 'sliders', group: 'special', color: '#9333ea' },
+  { id: 'tag_selector', label: 'Tag / Skill Selector', icon: 'tags', group: 'special', color: '#0284c7' },
+  { id: 'dynamic_table', label: 'Repeating Table (+Row)', icon: 'table-2', group: 'special', color: '#d97706' },
 
-  // 3. Ratings & Scales (8)
-  { id: 'rating', label: 'Star Rating (1-5)', icon: 'star', group: 'ratings', color: '#f59e0b' },
-  { id: 'heart_rating', label: 'Heart Rating (1-5)', icon: 'heart', group: 'ratings', color: '#ec4899' },
-  { id: 'thumbs', label: 'Thumbs Up / Down', icon: 'thumbs-up', group: 'ratings', color: '#f43f5e' },
-  { id: 'emoji', label: 'Emoji Mood', icon: 'smile', group: 'ratings', color: '#d946ef' },
-  { id: 'scale', label: 'Scale / NPS (0-10)', icon: 'sliders-horizontal', group: 'ratings', color: '#a855f7' },
-  { id: 'slider', label: 'Slider (0-100%)', icon: 'gauge', group: 'ratings', color: '#9333ea' },
-  { id: 'likert', label: 'Likert 5-Point', icon: 'bar-chart-horizontal', group: 'ratings', color: '#db2777' },
-  { id: 'confidence', label: 'Confidence Meter', icon: 'zap', group: 'ratings', color: '#e11d48' },
-
-  // 4. Date, Time & Place (6)
-  { id: 'date', label: 'Date Picker', icon: 'calendar', group: 'datetime', color: '#10b981' },
-  { id: 'time', label: 'Time Picker', icon: 'clock', group: 'datetime', color: '#059669' },
-  { id: 'datetime', label: 'Date & Time', icon: 'calendar-clock', group: 'datetime', color: '#16a34a' },
-  { id: 'date_range', label: 'Date Range', icon: 'calendar-range', group: 'datetime', color: '#15803d' },
-  { id: 'duration', label: 'Duration / Hours', icon: 'hourglass', group: 'datetime', color: '#0d9488' },
-  { id: 'location', label: 'Location / GPS', icon: 'map-pin', group: 'datetime', color: '#047857' },
-
-  // 5. Media & Interactive (4)
-  { id: 'voice_note', label: 'Voice Note (Audio)', icon: 'mic', group: 'media', color: '#f97316' },
-  { id: 'file_upload', label: 'Photo / PDF Upload', icon: 'paperclip', group: 'media', color: '#ea580c' },
-  { id: 'signature', label: 'Digital Signature', icon: 'pen-tool', group: 'media', color: '#d97706' },
-  { id: 'color_pick', label: 'Color Picker', icon: 'palette', group: 'media', color: '#ca8a04' },
-
-  // 6. Layout & Consent (2)
-  { id: 'section_header', label: 'Section Divider', icon: 'heading', group: 'layout', color: '#8b5cf6' },
-  { id: 'consent_box', label: 'Consent / Agreement', icon: 'shield-check', group: 'layout', color: '#7c3aed' }
+  // Layout & Media Embeds (59–60)
+  { id: 'section_header', label: 'Section Divider', icon: 'heading', group: 'layout', color: '#10b981' },
+  { id: 'media_embed', label: 'Video / Image Embed', icon: 'play-square', group: 'layout', color: '#0f766e' }
 ];
 
-export const LIKERT_OPTIONS = [
-  'Strongly Disagree',
-  'Disagree',
-  'Neutral',
-  'Agree',
-  'Strongly Agree'
+export const EMOJI_RATINGS = [
+  { val: 1, emoji: '😡', label: 'Critical' },
+  { val: 2, emoji: '😕', label: 'Low' },
+  { val: 3, emoji: '😐', label: 'Neutral' },
+  { val: 4, emoji: '🙂', label: 'Good' },
+  { val: 5, emoji: '🤩', label: 'Excellent' }
 ];
 
-export const CONFIDENCE_OPTIONS = [
-  'Not Confident',
-  'Slightly Confident',
-  'Moderately Confident',
-  'Very Confident',
-  'Expert / Ready'
-];
-
-export const EMOJI_OPTIONS = [
-  { value: '1', emoji: '😡', label: 'Poor' },
-  { value: '2', emoji: '😕', label: 'Fair' },
-  { value: '3', emoji: '😐', label: 'Okay' },
-  { value: '4', emoji: '🙂', label: 'Good' },
-  { value: '5', emoji: '🤩', label: 'Awesome' }
-];
-
-export const TEMPLATES = {
-  // 0. BLANK CANVAS
+export const SPECIAL_TEMPLATES = {
   blank: {
     id: 'blank',
-    category: 'custom',
-    name: 'Start from Blank',
-    shortName: 'Blank Form',
+    name: 'Start from Blank Canvas',
+    nameTe: 'ఖాళీ కాన్వాస్ నుండి ప్రారంభించండి',
     icon: 'file-plus-2',
     color: '#6366f1',
-    tag: '100% Custom Canvas',
-    description: 'Start with a clean empty canvas and pick from 36 colorful field types to build anything from scratch.',
+    tag: 'Custom Builder',
+    description: 'Clean blank canvas with full access to all 25 core & special inputs, branching logic, and RBAC security.',
     defaults: {},
     questions: []
   },
-
-  // 1. REGULAR TRACKING
-  pulse_checkin: {
-    id: 'pulse_checkin',
-    category: 'regular_tracking',
-    name: 'Pulse Check-in',
-    shortName: 'Pulse Check-in',
-    icon: 'heart-pulse',
-    color: '#4f46e5',
-    tag: 'Weekly Recurring',
-    description: 'Quick mood, energy, and blocker check-in for regular team or group pulses.',
-    defaults: {
-      recurring: 'weekly',
-      showLiveResults: false
-    },
-    questions: [
-      { type: 'emoji', label: 'How are you feeling this week overall?', required: true },
-      { type: 'scale', label: 'How manageable is your current schedule / workload? (1-5)', required: true, scaleMin: 1, scaleMax: 5, scaleMinLabel: 'Overwhelmed', scaleMaxLabel: 'Balanced' },
-      { type: 'yes_no', label: 'Do you need any support from your leader this week?', required: true },
-      { type: 'long_text', label: 'Any wins, prayer requests, or blockers to share?' }
-    ]
-  },
-  self_assessment: {
-    id: 'self_assessment',
-    category: 'regular_tracking',
-    name: 'Self-Assessment',
-    shortName: 'Self-Assessment',
-    icon: 'user-check',
-    color: '#6366f1',
-    tag: 'Personal Reflection',
-    description: 'Structured monthly self-reflection across habits, goals, and key commitments.',
-    defaults: { recurring: 'monthly' },
-    questions: [
-      { type: 'rating', label: 'Rate your consistency on personal goals this month', required: true },
-      { type: 'radio', label: 'Which area did you grow the most in?', required: true, options: ['Discipline', 'Communication', 'Teamwork', 'Leadership', 'Study'] },
-      { type: 'long_text', label: 'What is your #1 focus goal for next month?', required: true }
-    ]
-  },
-  growth_progress: {
-    id: 'growth_progress',
-    category: 'regular_tracking',
-    name: 'Study / Growth Progress',
-    shortName: 'Growth Progress',
-    icon: 'trending-up',
-    color: '#14b8a6',
-    tag: 'Longitudinal',
-    description: 'Track study milestones, chapter completion, and monthly growth metrics.',
-    defaults: { recurring: 'monthly' },
-    questions: [
-      { type: 'dropdown', label: 'Current Study Track / Level', required: true, options: ['Foundation', 'Intermediate', 'Advanced', 'Leadership Track'] },
-      { type: 'scale', label: 'Confidence level with current material (0-10)', required: true, scaleMin: 0, scaleMax: 10, scaleMinLabel: 'Need Help', scaleMaxLabel: 'Mastered' },
-      { type: 'checkbox', label: 'Completed activities this cycle', options: ['Daily Reading', 'Group Discussion', 'Practice Notes', 'Peer Mentoring'] },
-      { type: 'long_text', label: 'Key takeaway or question from this cycle' }
-    ]
-  },
-  visiting_logs: {
-    id: 'visiting_logs',
-    category: 'regular_tracking',
-    name: 'Visiting Logs',
-    shortName: 'Visiting Log',
-    icon: 'map-pin',
-    color: '#10b981',
-    tag: 'Voice & Photo Ready',
-    description: 'Field visit reporting with date, visit outcome, optional voice note, and photo/PDF.',
-    defaults: { requireMedia: true, recurring: 'weekly' },
-    questions: [
-      { type: 'date', label: 'Date of Visit', required: true },
-      { type: 'short_text', label: 'Person / Family / Location Visited', required: true },
-      { type: 'radio', label: 'Visit Status', required: true, options: ['Completed in Person', 'Phone / Video Follow-up', 'Rescheduled', 'Could Not Reach'] },
-      { type: 'long_text', label: 'Visit Summary & Follow-up Action Needed', required: true },
-      { type: 'voice_note', label: 'Quick Voice Summary (Optional / Mandatory if enabled)' },
-      { type: 'file_upload', label: 'Attach Visit Photo or Notes PDF' }
-    ]
-  },
-
-  // 2. EVENTS & OPERATIONS
-  readiness: {
-    id: 'readiness',
-    category: 'events_ops',
-    name: 'Readiness / Availability',
-    shortName: 'Readiness',
-    icon: 'clock',
-    color: '#0ea5e9',
-    tag: 'Scheduling',
-    description: 'Check team availability, preferred time slots, and readiness before launching an event.',
-    defaults: { showLiveResults: true },
-    questions: [
-      { type: 'radio', label: 'Are you available for the upcoming program?', required: true, options: ['Fully Available', 'Partially Available', 'Not Available'] },
-      { type: 'checkbox', label: 'Which time slots work best for you?', options: ['Saturday Morning', 'Saturday Evening', 'Sunday Morning', 'Sunday Evening', 'Weekday Evening'] },
-      { type: 'dropdown', label: 'Role you can help with', options: ['Coordination', 'Hospitality', 'Media / Tech', 'Participant Only'] }
-    ]
-  },
-  attendance: {
-    id: 'attendance',
-    category: 'events_ops',
-    name: 'Attendance Confirmation',
-    shortName: 'Attendance',
-    icon: 'calendar-check-2',
-    color: '#10b981',
-    tag: 'RSVP & Headcount',
-    description: 'Confirm attendance status, guest count, and logistics for upcoming gatherings.',
-    defaults: {},
-    questions: [
-      { type: 'radio', label: 'Will you be attending?', required: true, options: ['Yes, Confirmed!', 'Maybe / Tentatively', 'No, Unable to Attend'] },
-      { type: 'dropdown', label: 'Total people attending (including you)', required: true, options: ['1', '2', '3', '4', '5+'] },
-      { type: 'yes_no', label: 'Do you need transportation assistance?', required: false },
-      { type: 'short_text', label: 'Any notes or special requests?' }
-    ]
-  },
-  post_event_feedback: {
-    id: 'post_event_feedback',
-    category: 'events_ops',
-    name: 'Post-Event Feedback',
-    shortName: 'Event Feedback',
-    icon: 'message-square-heart',
-    color: '#ec4899',
-    tag: 'Stars & NPS',
-    description: 'Measure event impact with emoji mood, star ratings, NPS (0-10), and takeaways.',
-    defaults: {},
-    questions: [
-      { type: 'emoji', label: 'How was your overall experience at the event?', required: true },
-      { type: 'rating', label: 'Rate the content & organization', required: true },
-      { type: 'scale', label: 'How likely are you to invite a friend next time? (0-10)', required: true, scaleMin: 0, scaleMax: 10, scaleMinLabel: 'Not Likely', scaleMaxLabel: 'Definitely' },
-      { type: 'long_text', label: 'What was the highlight, and what can we improve?' }
-    ]
-  },
-  live_poll: {
-    id: 'live_poll',
-    category: 'events_ops',
-    name: 'Live Poll',
-    shortName: 'Live Poll',
-    icon: 'bar-chart-3',
-    color: '#0284c7',
-    tag: 'Live Charts',
-    description: 'Fast voting poll that displays live animated percentage charts immediately on submit.',
-    defaults: { showLiveResults: true },
-    questions: [
-      { type: 'radio', label: 'Cast your vote: Which option should we choose?', required: true, options: ['Option A — Morning Session', 'Option B — Afternoon Session', 'Option C — Evening Session'] }
-    ]
-  },
-
-  // 3. PEOPLE & CULTURE
-  feedback_360: {
-    id: 'feedback_360',
-    category: 'people_culture',
-    name: 'Anonymous 360° Leader Feedback',
-    shortName: '360° Feedback',
-    icon: 'shield-check',
-    color: '#db2777',
-    tag: 'Anonymous + Watermark',
-    description: 'Confidential leadership feedback with Anonymous Mode & Leak Protection enabled.',
-    defaults: { anonymous: true, leakProtection: true },
-    questions: [
-      { type: 'rating', label: 'Clarity of communication & vision', required: true },
-      { type: 'rating', label: 'Supportiveness, listening & empathy', required: true },
-      { type: 'rating', label: 'Accountability & fairness in decisions', required: true },
-      { type: 'long_text', label: 'What should this leader KEEP doing? (100% Anonymous)', required: true },
-      { type: 'long_text', label: 'What is one thing they could IMPROVE?' }
-    ]
-  },
-  onboarding_exit: {
-    id: 'onboarding_exit',
-    category: 'people_culture',
-    name: 'Onboarding / Exit Survey',
-    shortName: 'Onboarding/Exit',
-    icon: 'door-open',
-    color: '#8b5cf6',
-    tag: 'Dynamic Branching',
-    description: 'Capture newcomer onboarding smoothness or exit insights with smart conditional jumps.',
-    defaults: { enableBranching: true },
-    questions: [
-      { type: 'radio', label: 'Which stage are you completing this for?', required: true, options: ['New Member Onboarding', 'Role Transition', 'Exiting / Stepping Back'] },
-      { type: 'yes_no', label: 'Did you feel clearly welcomed and guided?', required: true },
-      { type: 'rating', label: 'Overall satisfaction with your experience', required: true },
-      { type: 'long_text', label: 'What went really well?' },
-      { type: 'long_text', label: 'What could have made your experience much better?' }
-    ]
-  },
-  needs_assessment: {
-    id: 'needs_assessment',
-    category: 'people_culture',
-    name: 'Needs Assessment',
-    shortName: 'Needs Check',
-    icon: 'compass',
-    color: '#f43f5e',
-    tag: 'Branching Logic',
-    description: 'Identify group needs, training gaps, and priority support areas using branching logic.',
-    defaults: { enableBranching: true },
-    questions: [
-      { type: 'yes_no', label: 'Are you facing any specific challenge in your group/unit right now?', required: true },
-      { type: 'checkbox', label: 'Which resources or trainings would help you most?', options: ['Leadership Training', 'Technical / Digital Skills', 'Time Management', 'Team Building', 'Mentorship'] },
-      { type: 'radio', label: 'How urgent is this need?', options: ['Immediate (This Week)', 'This Month', 'Next Quarter'] },
-      { type: 'long_text', label: 'Describe any other needs or suggestions' }
-    ]
-  },
-  skill_mapping: {
-    id: 'skill_mapping',
-    category: 'people_culture',
-    name: 'Skill-Mapping',
-    shortName: 'Skill Map',
-    icon: 'cpu',
-    color: '#0d9488',
-    tag: 'Portfolio Ready',
-    description: 'Map member talents, proficiency levels, and optional portfolio uploads.',
-    defaults: { requireMedia: false },
-    questions: [
-      { type: 'checkbox', label: 'Select your core skills & talents', required: true, options: ['Design & Video', 'Coding / Tech', 'Music & Vocals', 'Teaching / Speaking', 'Event Management', 'Writing & Translation', 'Finance / Admin'] },
-      { type: 'radio', label: 'Overall experience level in your primary skill', required: true, options: ['Beginner', 'Intermediate', 'Advanced / Can Mentor Others'] },
-      { type: 'yes_no', label: 'Are you open to volunteering this skill for upcoming projects?', required: true },
-      { type: 'file_upload', label: 'Optional: Upload Resume / Portfolio PDF or Sample Image' }
-    ]
-  },
-
-  // 4. INTERACTIVE & LEARNING
-  auto_quiz: {
-    id: 'auto_quiz',
-    category: 'interactive_learning',
-    name: 'Auto-Scoring Quiz',
-    shortName: 'Quiz',
+  scenario_decision: {
+    id: 'scenario_decision',
+    name: 'Scenario-Based Decision Check',
+    nameTe: 'సినారియో నిర్ణయ తనిఖీ',
     icon: 'award',
     color: '#f59e0b',
-    tag: 'Timer + Auto-Grade',
-    description: 'Timed knowledge check with correct answers, marks, and instant explanations.',
-    defaults: { quizMode: true, timerMinutes: 5 },
+    tag: 'Quiz + Timer + Cert',
+    description: 'Auto-scored real-life scenarios with countdown timer, instant answer explanations, and completion badge.',
+    defaults: { quizMode: true, timerMinutes: 5, displayMode: 'conversational' },
     questions: [
       {
         type: 'radio',
-        label: 'Sample Question 1: Which planet is known as the Red Planet?',
+        label: 'Scenario: Two group members disagree strongly before an event. What is your first action?',
         required: true,
-        options: ['Venus', 'Mars', 'Jupiter', 'Saturn'],
-        correctOption: 'Mars',
-        points: 2,
-        explanation: 'Mars appears reddish because of iron oxide (rust) on its surface.'
+        options: ['Listen to each privately first', 'Debate it in the main chat', 'Cancel the event', 'Ignore the conflict'],
+        correctOption: 'Listen to each privately first',
+        points: 5,
+        explanation: 'Private 1-on-1 listening de-escalates tension and clarifies root concerns.'
       },
-      {
-        type: 'radio',
-        label: 'Sample Question 2: How many continents are on Earth?',
-        required: true,
-        options: ['5', '6', '7', '8'],
-        correctOption: '7',
-        points: 2,
-        explanation: 'The 7 continents are Asia, Africa, North America, South America, Antarctica, Europe, and Australia.'
-      }
+      { type: 'long_text', label: 'Explain your reasoning in 2–3 sentences', required: true, minChars: 15, maxChars: 400 }
     ]
   },
-  suggestion_box: {
-    id: 'suggestion_box',
-    category: 'interactive_learning',
-    name: 'Suggestion Box (Upvoting)',
-    shortName: 'Suggestion Box',
-    icon: 'lightbulb',
+  blindspot_ssc: {
+    id: 'blindspot_ssc',
+    name: 'Anonymous Blind-Spot Finder',
+    nameTe: 'అనామక బ్లైండ్-స్పాట్ ఫైండర్',
+    icon: 'shield-check',
+    color: '#ec4899',
+    tag: 'True Anonymous + SSC',
+    description: 'Confidential Start/Stop/Continue board with ID Stripper, SVG Watermark, and peer upvoting.',
+    defaults: { isAnonymous: true, watermark: true, allowUpvoting: true, oneResponsePerUser: true },
+    questions: [
+      { type: 'rating', label: 'Overall trust & openness in our unit', required: true },
+      { type: 'start_stop_continue', label: 'Start / Stop / Continue — Candid Team Feedback', required: true },
+      { type: 'yes_no_maybe', label: 'Are there unspoken bottlenecks leaders should address?', required: true }
+    ]
+  },
+  priority_100: {
+    id: 'priority_100',
+    name: '100-Point Priority & Budget Game',
+    nameTe: '100-పాయింట్ల ప్రాధాన్యత గేమ్',
+    icon: 'pie-chart',
+    color: '#4f46e5',
+    tag: '100-Pt Allocator',
+    description: 'Distribute exactly 100 points across competing priorities plus Drag-and-Drop ranking.',
+    defaults: { showLiveResults: true, weightedVoting: true },
+    questions: [
+      { type: 'point_allocator', label: 'Distribute 100 points across these 4 priorities', required: true, options: ['Youth Programs', 'Care & Visiting', 'Infrastructure', 'Training & Study'] },
+      { type: 'ranking', label: 'Rank the top 4 initiatives in order of urgency', required: true, options: ['Mentorship', 'Digital Portal', 'Monthly Retreat', 'Community Drive'] }
+    ]
+  },
+  talent_radar: {
+    id: 'talent_radar',
+    name: 'Hidden Talent & Micro-Skill Radar',
+    nameTe: 'నైపుణ్యాలు & ప్రతిభ రాడార్',
+    icon: 'cpu',
+    color: '#0ea5e9',
+    tag: 'Skills + Portfolio',
+    description: 'Discover hidden member skills, availability, repeating experience table, and sample uploads.',
+    defaults: {},
+    questions: [
+      { type: 'tag_selector', label: 'Select all skills & talents you have', required: true, options: ['Design', 'Coding', 'Video/Photo', 'Music', 'Teaching', 'Counseling', 'Finance', 'Logistics'] },
+      { type: 'range_slider', label: 'Your weekly availability capacity (0–100%)', required: true },
+      { type: 'dynamic_table', label: 'List past projects or roles you have handled', columns: ['Project / Role', 'Year', 'Contribution'] },
+      { type: 'file_upload', label: 'Optional: Upload sample work or PDF profile' }
+    ]
+  },
+  premortem_risk: {
+    id: 'premortem_risk',
+    name: 'Pre-Mortem / Before-Event Risk Alert',
+    nameTe: 'ఈవెంట్ ముందు రిస్క్ అలర్ట్',
+    icon: 'alert-triangle',
+    color: '#ef4444',
+    tag: 'Risk + Matrix',
+    description: 'Identify logistical risks before a major event using Matrix rating, Pros/Cons, and mitigation notes.',
+    defaults: { isAnonymous: true, showLiveResults: true },
+    questions: [
+      { type: 'matrix', label: 'Rate readiness risk across event pillars', rows: ['Venue & Seating', 'Audio / Video Tech', 'Volunteers', 'Food & Logistics'], columns: ['Ready', 'Minor Risk', 'High Risk'] },
+      { type: 'pros_cons', label: 'Biggest strengths vs potential failure points', required: true },
+      { type: 'voice_note', label: 'Optional: Record a quick 30-sec risk alert voice note' }
+    ]
+  },
+  care_pulse: {
+    id: 'care_pulse',
+    name: 'Roadblock & Care Pulse Check-In',
+    nameTe: 'కేర్ & రోడ్‌బ్లాక్ పల్స్ చెక్-ఇన్',
+    icon: 'heart-pulse',
+    color: '#10b981',
+    tag: 'Recurring + Alerts',
+    description: 'Weekly/Monthly care check-in that automatically flags low ratings or urgent support requests for leaders.',
+    defaults: { recurring: 'weekly', enableBranching: true },
+    questions: [
+      { type: 'rating', label: 'How are you doing emotionally & spiritually this week?', required: true },
+      { type: 'yes_no_maybe', label: 'Would you like a leader to reach out for personal care/support?', required: true },
+      { type: 'gps_location', label: 'Optional: Share your area/location for visiting coordination' },
+      { type: 'long_text', label: 'Share any roadblocks or prayer/care notes' }
+    ]
+  },
+  proposal_vote: {
+    id: 'proposal_vote',
+    name: 'Decision & Proposal Voting',
+    nameTe: 'ప్రతిపాదన ఓటింగ్ (ఆమోదం/మార్పు)',
+    icon: 'vote',
     color: '#8b5cf6',
-    tag: 'Upvote & Rank',
-    description: 'Crowdsource ideas anonymously and let members upvote the best suggestions live.',
-    defaults: { anonymous: true, allowUpvoting: true, showLiveResults: true },
+    tag: 'Quorum + Weighted',
+    description: 'Formal Approve / Revise / Object voting with Live Poll Ticker, Quorum %, Weighted Voting, and Signature.',
+    defaults: { showLiveResults: true, quorumTarget: 65, weightedVoting: true, oneResponsePerUser: true },
     questions: [
-      { type: 'dropdown', label: 'Idea Category', required: true, options: ['New Initiative', 'Process Improvement', 'Event Idea', 'Community Care', 'Other'] },
-      { type: 'short_text', label: 'Idea Headline (Short Title)', required: true },
-      { type: 'long_text', label: 'Describe your suggestion & why it helps', required: true }
-    ]
-  },
-  scenario_study: {
-    id: 'scenario_study',
-    category: 'interactive_learning',
-    name: 'Scenario / Case-Study',
-    shortName: 'Case Study',
-    icon: 'book-open',
-    color: '#ea580c',
-    tag: 'Decision Analysis',
-    description: 'Present real-world scenarios with branching choices and rationale explanations.',
-    defaults: { enableBranching: true, quizMode: false },
-    questions: [
-      { type: 'radio', label: 'Scenario: Two team members strongly disagree on an event deadline. What is your first step?', required: true, options: ['Listen to both privately first', 'Call a quick joint alignment meeting', 'Escalate to senior leader immediately', 'Postpone the deadline'] },
-      { type: 'long_text', label: 'Explain the reasoning behind your choice', required: true },
-      { type: 'scale', label: 'How confident are you in handling similar situations? (1-5)', scaleMin: 1, scaleMax: 5, scaleMinLabel: 'Low', scaleMaxLabel: 'Very Confident' }
+      { type: 'radio', label: 'Cast your formal vote on the proposal', required: true, options: ['Approve as Proposed', 'Approve with Minor Revisions', 'Revise & Re-submit', 'Object (Requires Discussion)'] },
+      { type: 'pros_cons', label: 'Key benefits vs concerns with this proposal' },
+      { type: 'signature', label: 'Digital Signature for Audit Record', required: true }
     ]
   }
 };
@@ -436,93 +191,82 @@ export function uid(prefix = 'id') {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function getDefaultCycleLabel(recurring = 'none') {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  if (recurring === 'monthly') return `${y}-${m}`;
-  if (recurring === 'weekly' || recurring === 'biweekly') {
-    const start = new Date(y, 0, 1);
-    const week = Math.ceil((((now - start) / 86400000) + start.getDay() + 1) / 7);
-    return `${y}-W${String(week).padStart(2, '0')}`;
-  }
-  return 'Cycle 1';
-}
-
 export function createQuestion(type = 'radio', overrides = {}) {
-  const needsOptions = ['radio', 'checkbox', 'dropdown', 'multi_tag', 'ranking'].includes(type);
-  return {
+  const needsOpts = ['radio', 'checkbox', 'searchable_dropdown', 'ranking', 'point_allocator', 'image_choice', 'tag_selector'].includes(type);
+  const base = {
     id: uid('q'),
     type,
-    label: type === 'consent_box' ? 'I agree and confirm the above information is accurate.' : '',
+    label: type === 'section_header' ? 'New Section' : type === 'media_embed' ? 'Watch Briefing Before Answering' : '',
     required: false,
-    options: needsOptions ? ['Option 1', 'Option 2', 'Option 3'] : [],
-    scaleMin: type === 'scale' ? 0 : 1,
-    scaleMax: type === 'scale' ? 10 : 5,
-    scaleMinLabel: type === 'scale' ? 'Not likely' : '',
-    scaleMaxLabel: type === 'scale' ? 'Very likely' : '',
+    options: needsOpts ? ['Option 1', 'Option 2', 'Option 3'] : [],
+    rows: type === 'matrix' ? ['Item 1', 'Item 2', 'Item 3'] : [],
+    columns: type === 'matrix' ? ['Low', 'Medium', 'High'] : type === 'dynamic_table' ? ['Column 1', 'Column 2', 'Column 3'] : [],
+    scaleMin: type === 'nps' ? 0 : 1,
+    scaleMax: type === 'nps' || type === 'linear_scale' ? 10 : 5,
+    mediaUrl: '',
+    formula: type === 'calculated' ? 'a * b' : '',
+    regexPattern: '',
+    minChars: 0,
+    maxChars: 0,
+    minSelect: 0,
+    maxSelect: 0,
     correctOption: '',
-    points: 1,
+    points: 5,
     explanation: '',
-    branchRules: [], // [{ whenValue: 'No', jumpTo: 'q_id' | '__END__' }]
+    branchRules: [],
     ...overrides
   };
+  return base;
 }
 
-export function createFormFromTemplate(templateId = 'pulse_checkin') {
-  const tpl = TEMPLATES[templateId] || TEMPLATES.pulse_checkin;
+export function createSurveyFromTemplate(tplId = 'blank', createdBy = 'usr_admin') {
+  const tpl = SPECIAL_TEMPLATES[tplId] || SPECIAL_TEMPLATES.blank;
   const d = tpl.defaults || {};
-  const recurring = d.recurring || 'none';
-  const currentCycle = getDefaultCycleLabel(recurring);
+  const now = new Date();
+  const cycle = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
   return {
-    id: uid('sz'),
-    templateId: tpl.id,
-    category: tpl.category,
-    type: tpl.id,
+    id: uid('srv'),
+    slug: `${tpl.id}-${Math.random().toString(36).slice(2, 6)}`,
     title: tpl.id === 'blank' ? '' : tpl.name,
+    titleTe: tpl.id === 'blank' ? '' : (tpl.nameTe || ''),
     description: tpl.id === 'blank' ? '' : tpl.description,
+    templateType: tpl.id,
+    category: 'custom',
     accentColor: tpl.color,
     status: 'live',
-    currentCycle,
-    cycles: [currentCycle],
+    createdBy,
+    targetRoles: ['All Members'],
+    targetUnits: ['U1', 'U2', 'U3'],
+    currentCycle: cycle,
+    cycles: [cycle],
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
     settings: {
-      anonymous: Boolean(d.anonymous),
+      isAnonymous: Boolean(d.isAnonymous),
+      oneResponsePerUser: Boolean(d.oneResponsePerUser),
       requireGoogleLogin: false,
-      autoCaptureGoogleSession: true,
-      hideIdentityFields: false,
+      watermark: d.watermark !== undefined ? d.watermark : true,
+      displayMode: d.displayMode || 'classic', // 'classic' | 'wizard' | 'conversational'
       quizMode: Boolean(d.quizMode),
       timerMinutes: d.timerMinutes || 0,
       allowUpvoting: Boolean(d.allowUpvoting),
-      recurring,
       showLiveResults: Boolean(d.showLiveResults),
-      requireMedia: Boolean(d.requireMedia),
+      quorumTarget: d.quorumTarget || 60,
+      weightedVoting: Boolean(d.weightedVoting),
+      recurring: d.recurring || 'none',
+      passcode: '',
+      closesAt: '',
+      quotaCap: 0,
+      shuffleQuestions: false,
+      shuffleOptions: false,
       enableBranching: Boolean(d.enableBranching),
-      allowMultiple: true,
-      thankYouMessage: 'Thank you! Your response has been recorded.'
-    },
-    audience: {
-      targetRole: 'All Members',
-      targetGroups: ['All Groups'],
-      expectedRoster: [], // [{ name: 'Ravi', group: 'Unit A' }]
-      leakProtection: Boolean(d.leakProtection)
+      enableConfirmReview: true,
+      profanityFilter: true,
+      kioskMode: false,
+      peerNomination: false,
+      thankYouMessage: 'Thank you! Your response has been securely recorded.'
     },
     questions: (tpl.questions || []).map((q) => createQuestion(q.type, q))
   };
-}
-
-export function getTemplateMeta(form) {
-  if (!form) return TEMPLATES.pulse_checkin;
-  const id = form.templateId || form.type;
-  if (TEMPLATES[id]) return TEMPLATES[id];
-  // Legacy fallback for earlier forms
-  const legacyMap = {
-    survey: TEMPLATES.self_assessment,
-    poll: TEMPLATES.live_poll,
-    feedback: TEMPLATES.post_event_feedback,
-    rsvp: TEMPLATES.attendance,
-    quiz: TEMPLATES.auto_quiz,
-    suggestion: TEMPLATES.suggestion_box
-  };
-  return legacyMap[id] || TEMPLATES.pulse_checkin;
 }
