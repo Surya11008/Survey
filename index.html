@@ -412,6 +412,106 @@
     </div>
   </div>
 
+  <!-- Executive Certificate Studio Modal -->
+  <div id="certificate-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gold-400/50 max-w-5xl w-full my-auto max-h-[94vh] flex flex-col fade-in">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-brand-900 to-brand-800 text-white rounded-t-2xl">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gold-500 text-brand-950 flex items-center justify-center"><i class="fa-solid fa-award"></i></div>
+          <div>
+            <h3 class="font-bold text-base leading-tight">Certificate Studio</h3>
+            <p class="text-[11px] text-blue-200">Customize design, signature, seal &amp; download HD PNG or PDF</p>
+          </div>
+        </div>
+        <button onclick="closeModal('certificate-modal')" class="w-8 h-8 rounded-lg hover:bg-white/10"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1">
+        <!-- Left Controls -->
+        <div class="lg:col-span-4 space-y-3 text-xs">
+          <div>
+            <label class="font-bold text-slate-600 dark:text-slate-300">Certificate Theme</label>
+            <select id="cert-theme" onchange="renderCertificateCanvas()" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none">
+              <option value="royal">Royal Blue &amp; Gold (Executive)</option>
+              <option value="ivory">Ivory Parchment &amp; Antique Gold</option>
+              <option value="midnight">Midnight Navy &amp; Luxury Gold</option>
+              <option value="emerald">Emerald Green &amp; Gold</option>
+              <option value="minimal">Clean Modern White &amp; Blue</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 dark:text-slate-300">Certificate Title</label>
+            <select id="cert-title-preset" onchange="document.getElementById('cert-title').value=this.value; renderCertificateCanvas();" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 outline-none mb-1.5">
+              <option value="Certificate of Completion">Certificate of Completion</option>
+              <option value="Certificate of Appreciation">Certificate of Appreciation</option>
+              <option value="Certificate of Participation">Certificate of Participation</option>
+              <option value="Certificate of Excellence">Certificate of Excellence</option>
+              <option value="Certificate of Achievement">Certificate of Achievement</option>
+            </select>
+            <input id="cert-title" type="text" oninput="renderCertificateCanvas()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 outline-none" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 dark:text-slate-300">Organization / Header</label>
+            <input id="cert-org" type="text" value="SNI SURVEY PRO • EXECUTIVE SUITE" oninput="renderCertificateCanvas()" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 outline-none" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 dark:text-slate-300">Recipient Name</label>
+            <input id="cert-name" type="text" oninput="renderCertificateCanvas()" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 font-semibold outline-none" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 dark:text-slate-300">Citation Line (Telugu / English)</label>
+            <input id="cert-citation" type="text" value="for successfully completing &amp; contributing to" oninput="renderCertificateCanvas()" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 outline-none" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 dark:text-slate-300">Survey / Program Name</label>
+            <input id="cert-survey" type="text" oninput="renderCertificateCanvas()" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-bold text-slate-600 dark:text-slate-300">Signatory Name</label>
+              <input id="cert-sign-name" type="text" value="SNI Admin" oninput="renderCertificateCanvas()" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 outline-none" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 dark:text-slate-300">Signatory Role</label>
+              <input id="cert-sign-role" type="text" value="Program Coordinator" oninput="renderCertificateCanvas()" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 outline-none" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-3 pt-1">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-600 dark:text-slate-300">
+              <input id="cert-show-seal" type="checkbox" checked onchange="renderCertificateCanvas()" class="accent-gold-500" /> Gold Seal
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-600 dark:text-slate-300">
+              <input id="cert-show-qr" type="checkbox" checked onchange="renderCertificateCanvas()" class="accent-brand-600" /> Verify QR
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-600 dark:text-slate-300">
+              <input id="cert-show-time" type="checkbox" checked onchange="renderCertificateCanvas()" class="accent-emerald-600" /> Timestamp
+            </label>
+          </div>
+        </div>
+
+        <!-- Right HD Canvas Preview -->
+        <div class="lg:col-span-8 flex flex-col items-center justify-center bg-slate-100 dark:bg-slate-950 rounded-2xl p-3 sm:p-4 border border-slate-200 dark:border-slate-800">
+          <canvas id="certificate-canvas" width="1600" height="1130" class="w-full h-auto rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white"></canvas>
+          <div id="cert-qr-scratch" class="hidden"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-950 rounded-b-2xl">
+        <button onclick="copyCertificateShareText()" class="border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold px-4 py-2 rounded-xl transition">
+          <i class="fa-regular fa-copy mr-1.5 text-brand-600"></i>Copy WhatsApp Share Text
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="printCertificatePDF()" class="bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition">
+            <i class="fa-solid fa-print text-gold-400 mr-1.5"></i>Print / Save PDF
+          </button>
+          <button onclick="downloadCertificatePNG()" class="bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-brand-950 text-xs font-extrabold px-5 py-2.5 rounded-xl shadow-md transition">
+            <i class="fa-solid fa-download mr-1.5"></i>Download HD PNG
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== FIREBASE (sni-org-in) LIVE SYNC ==================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1962,25 +2062,285 @@
       printArea.classList.add('hidden');
     }
 
+    let _activeCertMeta = { id: '', date: '' };
+
     function printCertificate(resId) {
       const r = state.responses.find(i => i.id === resId);
       const s = state.surveys.find(i => i.id === r?.surveyId);
-      if (!r) return;
+      if (!r) return showToast('Response not found', 'warning');
+
+      _activeCertMeta = {
+        id: 'CERT-' + r.id.replace(/^res-/, '').toUpperCase(),
+        date: getDisplayTimestamp(r),
+        surveyId: s?.id || r.surveyId
+      };
+
+      document.getElementById('cert-title').value = document.getElementById('cert-title-preset').value || 'Certificate of Completion';
+      document.getElementById('cert-name').value = r.respondentName || 'Valued Member';
+      document.getElementById('cert-survey').value = s?.title || 'SNI Survey';
+      openModal('certificate-modal');
+      setTimeout(() => renderCertificateCanvas(), 40);
+    }
+
+    function renderCertificateCanvas() {
+      const canvas = document.getElementById('certificate-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+
+      const themeKey = document.getElementById('cert-theme')?.value || 'royal';
+      const org = (document.getElementById('cert-org')?.value || 'SNI SURVEY PRO').trim();
+      const title = (document.getElementById('cert-title')?.value || 'Certificate of Completion').trim();
+      const name = (document.getElementById('cert-name')?.value || 'Valued Member').trim();
+      const citation = (document.getElementById('cert-citation')?.value || 'for successfully completing').trim();
+      const surveyTitle = (document.getElementById('cert-survey')?.value || '').trim();
+      const signName = (document.getElementById('cert-sign-name')?.value || 'SNI Admin').trim();
+      const signRole = (document.getElementById('cert-sign-role')?.value || 'Coordinator').trim();
+      const showSeal = document.getElementById('cert-show-seal')?.checked !== false;
+      const showQR = document.getElementById('cert-show-qr')?.checked !== false;
+      const showTime = document.getElementById('cert-show-time')?.checked !== false;
+
+      const themes = {
+        royal:    { bg1: '#ffffff', bg2: '#f0f5ff', primary: '#0f2557', accent: '#d4af37', accentDark: '#926f10', text: '#334155', muted: '#64748b', banner: '#0f2557' },
+        ivory:    { bg1: '#fffdf5', bg2: '#fef3c7', primary: '#3b2606', accent: '#b8941f', accentDark: '#78550a', text: '#453010', muted: '#78623d', banner: '#78550a' },
+        midnight: { bg1: '#0a183b', bg2: '#14295c', primary: '#ffffff', accent: '#fbbf24', accentDark: '#d4af37', text: '#e2e8f0', muted: '#94a3b8', banner: '#d4af37' },
+        emerald:  { bg1: '#ffffff', bg2: '#ecfdf5', primary: '#064e3b', accent: '#d4af37', accentDark: '#047857', text: '#1f2937', muted: '#6b7280', banner: '#065f46' },
+        minimal:  { bg1: '#ffffff', bg2: '#f8fafc', primary: '#1e3a8a', accent: '#2563eb', accentDark: '#1d4ed8', text: '#334155', muted: '#64748b', banner: '#1e3a8a' }
+      };
+      const th = themes[themeKey] || themes.royal;
+
+      // Background gradient
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, th.bg1);
+      grad.addColorStop(1, th.bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle diagonal watermark pattern
+      ctx.save();
+      ctx.globalAlpha = themeKey === 'midnight' ? 0.04 : 0.035;
+      ctx.fillStyle = th.primary;
+      ctx.font = 'bold 42px Inter, sans-serif';
+      for (let y = 120; y < H; y += 220) {
+        for (let x = 80; x < W; x += 420) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(-0.3);
+          ctx.fillText('SNI SURVEY PRO', 0, 0);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+
+      // Outer & Inner Ornate Double Borders
+      ctx.strokeStyle = th.accent;
+      ctx.lineWidth = 14;
+      ctx.strokeRect(36, 36, W - 72, H - 72);
+      ctx.strokeStyle = th.primary;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(58, 58, W - 116, H - 116);
+      ctx.strokeStyle = th.accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(68, 68, W - 136, H - 136);
+
+      // Corner Gold Accents
+      const corners = [[68, 68, 1, 1], [W - 68, 68, -1, 1], [68, H - 68, 1, -1], [W - 68, H - 68, -1, -1]];
+      ctx.fillStyle = th.accent;
+      corners.forEach(([cx, cy, dx, dy]) => {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + dx * 56, cy);
+        ctx.lineTo(cx, cy + dy * 56);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // Top Brand Pill
+      ctx.textAlign = 'center';
+      ctx.fillStyle = th.accentDark;
+      ctx.font = 'bold 24px Inter, sans-serif';
+      ctx.fillText(org.toUpperCase(), W / 2, 152);
+
+      // Decorative Gold Divider under Org
+      ctx.strokeStyle = th.accent;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 140, 175);
+      ctx.lineTo(W / 2 + 140, 175);
+      ctx.stroke();
+
+      // Main Certificate Title
+      ctx.fillStyle = th.primary;
+      ctx.font = 'bold 74px Georgia, serif';
+      ctx.fillText(title, W / 2, 275);
+
+      // "This proudly certifies that"
+      ctx.fillStyle = th.muted;
+      ctx.font = 'italic 28px Georgia, serif';
+      ctx.fillText('This proudly certifies that', W / 2, 345);
+
+      // Recipient Name (auto-fit font size)
+      let nameSize = 68;
+      ctx.font = `bold ${nameSize}px Georgia, serif`;
+      while (ctx.measureText(name).width > W - 280 && nameSize > 34) {
+        nameSize -= 4;
+        ctx.font = `bold ${nameSize}px Georgia, serif`;
+      }
+      ctx.fillStyle = themeKey === 'midnight' ? '#fbbf24' : '#1e3a8a';
+      ctx.fillText(name, W / 2, 445);
+
+      // Gold Underline below Name
+      const nameW = Math.min(Math.max(ctx.measureText(name).width + 90, 420), W - 260);
+      ctx.strokeStyle = th.accent;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - nameW / 2, 472);
+      ctx.lineTo(W / 2 + nameW / 2, 472);
+      ctx.stroke();
+
+      // Citation Line
+      ctx.fillStyle = th.text;
+      ctx.font = '28px Inter, "Noto Sans Telugu", sans-serif';
+      ctx.fillText(citation, W / 2, 540);
+
+      // Survey / Program Title (wrap up to 2 lines if long)
+      ctx.fillStyle = th.primary;
+      ctx.font = 'bold 40px Inter, "Noto Sans Telugu", sans-serif';
+      const quoted = surveyTitle ? `"${surveyTitle}"` : '';
+      if (ctx.measureText(quoted).width > W - 280) {
+        const words = quoted.split(' ');
+        const mid = Math.ceil(words.length / 2);
+        ctx.fillText(words.slice(0, mid).join(' '), W / 2, 610);
+        ctx.fillText(words.slice(mid).join(' '), W / 2, 662);
+      } else {
+        ctx.fillText(quoted, W / 2, 625);
+      }
+
+      // Bottom Footer Area: Left (Date & ID), Center (Gold Seal), Right (Signature), Far-Right (QR)
+      const footY = 890;
+
+      // Left: Date & Certificate ID
+      ctx.textAlign = 'left';
+      if (showTime) {
+        ctx.fillStyle = th.muted;
+        ctx.font = 'bold 18px Inter, sans-serif';
+        ctx.fillText('ISSUED ON', 135, footY - 36);
+        ctx.fillStyle = th.primary;
+        ctx.font = 'bold 22px Inter, sans-serif';
+        ctx.fillText(_activeCertMeta.date || formatLocalDateTime(), 135, footY - 4);
+      }
+      ctx.fillStyle = th.muted;
+      ctx.font = 'bold 18px Inter, sans-serif';
+      ctx.fillText('VERIFICATION ID', 135, footY + 42);
+      ctx.fillStyle = th.accentDark;
+      ctx.font = 'bold 22px monospace';
+      ctx.fillText(_activeCertMeta.id || 'CERT-SNI', 135, footY + 72);
+
+      // Center: Official Gold Seal
+      if (showSeal) {
+        const sx = W / 2, sy = footY + 12;
+        // Ribbons
+        ctx.fillStyle = th.banner;
+        ctx.beginPath(); ctx.moveTo(sx - 30, sy + 52); ctx.lineTo(sx - 56, sy + 130); ctx.lineTo(sx - 24, sy + 112); ctx.lineTo(sx - 6, sy + 130); ctx.lineTo(sx - 2, sy + 55); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(sx + 30, sy + 52); ctx.lineTo(sx + 56, sy + 130); ctx.lineTo(sx + 24, sy + 112); ctx.lineTo(sx + 6, sy + 130); ctx.lineTo(sx + 2, sy + 55); ctx.fill();
+        // Scalloped Gold Circle
+        ctx.beginPath();
+        ctx.arc(sx, sy, 68, 0, Math.PI * 2);
+        ctx.fillStyle = '#d4af37';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(sx, sy, 56, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f2557';
+        ctx.font = 'bold 17px Inter, sans-serif';
+        ctx.fillText('OFFICIAL', sx, sy - 10);
+        ctx.font = 'bold 22px Georgia, serif';
+        ctx.fillText('SNI', sx, sy + 15);
+        ctx.font = 'bold 13px Inter, sans-serif';
+        ctx.fillText('VERIFIED', sx, sy + 35);
+      }
+
+      // Right: Authorized Signature
+      const sigX = showQR ? W - 430 : W - 280;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = th.primary;
+      ctx.font = 'italic bold 40px Georgia, serif';
+      ctx.fillText(signName, sigX, footY + 8);
+      ctx.strokeStyle = th.accent;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(sigX - 130, footY + 24);
+      ctx.lineTo(sigX + 130, footY + 24);
+      ctx.stroke();
+      ctx.fillStyle = th.muted;
+      ctx.font = 'bold 18px Inter, sans-serif';
+      ctx.fillText(signRole.toUpperCase(), sigX, footY + 54);
+
+      // Far Right: Verification QR Code
+      if (showQR) {
+        const scratch = document.getElementById('cert-qr-scratch');
+        if (scratch) {
+          scratch.innerHTML = '';
+          const verifyUrl = `${window.location.origin}${window.location.pathname}?result=${_activeCertMeta.surveyId || ''}&cert=${_activeCertMeta.id}`;
+          try {
+            new QRCode(scratch, { text: verifyUrl, width: 136, height: 136, colorDark: '#0f2557', colorLight: '#ffffff' });
+            const qrCanvas = scratch.querySelector('canvas');
+            const qrImg = scratch.querySelector('img');
+            const drawQR = (srcEl) => {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(W - 245, footY - 62, 148, 148);
+              ctx.strokeStyle = th.accent;
+              ctx.lineWidth = 3;
+              ctx.strokeRect(W - 245, footY - 62, 148, 148);
+              ctx.drawImage(srcEl, W - 239, footY - 56, 136, 136);
+              ctx.textAlign = 'center';
+              ctx.fillStyle = th.muted;
+              ctx.font = 'bold 13px Inter, sans-serif';
+              ctx.fillText('SCAN TO VERIFY', W - 171, footY + 104);
+            };
+            if (qrCanvas) drawQR(qrCanvas);
+            else if (qrImg) qrImg.onload = () => drawQR(qrImg);
+          } catch {}
+        }
+      }
+    }
+
+    function downloadCertificatePNG() {
+      renderCertificateCanvas();
+      const canvas = document.getElementById('certificate-canvas');
+      if (!canvas) return;
+      const name = (document.getElementById('cert-name')?.value || 'certificate').replace(/[^a-z0-9]+/gi, '_').toLowerCase();
+      const a = document.createElement('a');
+      a.download = `SNI_Certificate_${name}.png`;
+      a.href = canvas.toDataURL('image/png', 1.0);
+      a.click();
+      showToast('HD Certificate PNG downloaded!', 'success');
+    }
+
+    function printCertificatePDF() {
+      renderCertificateCanvas();
+      const canvas = document.getElementById('certificate-canvas');
+      if (!canvas) return;
+      const dataUrl = canvas.toDataURL('image/png', 1.0);
       const printArea = document.getElementById('print-area');
-      printArea.innerHTML = `
-        <div style="border:12px double #d4af37; padding:48px; text-align:center; background:#fff; color:#0f2557; font-family:Georgia,serif; max-width:850px; margin:20px auto;">
-          <div style="font-size:14px; letter-spacing:4px; text-transform:uppercase; color:#b8941f; font-family:Inter,sans-serif; font-weight:bold;">SNI Survey Pro • Executive Suite</div>
-          <h1 style="font-size:38px; margin:20px 0 10px;">Certificate of Completion</h1>
-          <p style="font-size:15px; color:#475569;">This proudly certifies that</p>
-          <div style="font-size:30px; font-weight:bold; color:#1e3a8a; margin:14px 0; border-bottom:2px solid #d4af37; display:inline-block; padding:0 32px 6px;">${r.respondentName}</div>
-          <p style="font-size:15px; color:#475569; margin-top:16px;">has successfully completed the survey</p>
-          <h2 style="font-size:22px; color:#0f2557; margin:10px 0 24px;">"${s?.title || 'Executive Survey'}"</h2>
-          <p style="font-size:13px; color:#64748b; font-family:Inter,sans-serif;">Date of Completion: ${r.date} • Certificate ID: CERT-${r.id.toUpperCase()}</p>
-        </div>
-      `;
+      printArea.innerHTML = `<div style="text-align:center; padding:12px;"><img src="${dataUrl}" style="max-width:100%; height:auto; border-radius:8px;" /></div>`;
       printArea.classList.remove('hidden');
-      window.print();
-      printArea.classList.add('hidden');
+      setTimeout(() => {
+        window.print();
+        printArea.classList.add('hidden');
+      }, 120);
+    }
+
+    function copyCertificateShareText() {
+      const name = document.getElementById('cert-name')?.value || '';
+      const survey = document.getElementById('cert-survey')?.value || '';
+      const title = document.getElementById('cert-title')?.value || 'Certificate of Completion';
+      const msg = `🏆 *${title}*\nAwarded to: *${name}*\nSurvey: ${survey}\nIssued On: ${_activeCertMeta.date}\nVerification ID: ${_activeCertMeta.id}\n— SNI Survey Pro`;
+      navigator.clipboard?.writeText(msg).catch(() => {});
+      showToast('WhatsApp share text copied!', 'success');
     }
 
     // ==================== 6. DEDICATED PER-SURVEY ANALYTICS DASHBOARD ====================
