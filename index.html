@@ -967,12 +967,13 @@
       }
       state.activeBuilderSurveyId = survey.id;
       const t = I18N[state.language] || I18N.en;
+      const isPinned = localStorage.getItem('sni_builder_pin_v1') === '1';
 
       el.innerHTML = `
         <div class="space-y-5 fade-in">
-          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div id="builder-action-toolbar" class="${isPinned ? 'sticky top-[68px] z-20 shadow-lg border-gold-400/70 dark:border-gold-500/50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm'} rounded-2xl p-4 border flex flex-wrap items-center justify-between gap-3 transition-all">
             <div class="flex flex-wrap items-center gap-2">
-              <select onchange="state.activeBuilderSurveyId=this.value; renderActiveTab();" class="text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none">
+              <select onchange="state.activeBuilderSurveyId=this.value; localStorage.setItem('sni_builder_id_v1',this.value); renderActiveTab();" class="text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none">
                 ${state.surveys.map(s => `<option value="${s.id}" ${s.id === survey.id ? 'selected' : ''}>${s.title} (${s.status})</option>`).join('')}
               </select>
               <button onclick="openModal('ai-gen-modal')" class="bg-gold-500 hover:bg-gold-400 text-brand-950 font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition">
@@ -989,6 +990,9 @@
               </button>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <button onclick="toggleBuilderToolbarPin()" class="${isPinned ? 'bg-gold-500 hover:bg-gold-400 text-brand-950 font-bold border-gold-500 shadow-xs' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold'} border text-xs px-3 py-2 rounded-xl transition" title="${isPinned ? 'Unpin toolbar' : 'Pin toolbar to top while scrolling'}">
+                <i class="fa-solid fa-thumbtack mr-1 ${isPinned ? '' : 'text-slate-400'}"></i>${isPinned ? 'Pinned' : 'Pin'}
+              </button>
               <button onclick="duplicateSurvey('${survey.id}')" class="border border-slate-200 dark:border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800">Duplicate</button>
               <button onclick="saveSurveyStatus('${survey.id}', 'Draft')" class="border border-slate-200 dark:border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800">Save Draft</button>
               <button onclick="saveSurveyStatus('${survey.id}', 'Active')" class="bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm">
@@ -998,7 +1002,7 @@
           </div>
 
           <div class="grid grid-cols-1 xl:grid-cols-4 gap-5">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm h-fit sticky top-20">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm h-fit sticky ${isPinned ? 'top-44' : 'top-20'} transition-all">
               <div class="flex items-center justify-between mb-2">
                 <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Add Question (${QUESTION_TYPES.length} Types)</h4>
               </div>
@@ -1181,6 +1185,13 @@
       persistCloud();
       renderActiveTab();
       showToast('Question reordered!', 'info');
+    }
+
+    function toggleBuilderToolbarPin() {
+      const next = localStorage.getItem('sni_builder_pin_v1') === '1' ? '0' : '1';
+      localStorage.setItem('sni_builder_pin_v1', next);
+      renderActiveTab();
+      showToast(next === '1' ? 'Toolbar pinned to top!' : 'Toolbar unpinned', 'info');
     }
 
     function updateSurveyMeta(field, val) {
