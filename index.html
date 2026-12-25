@@ -46,7 +46,7 @@
   <!-- Fonts & Icons -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Chart.js -->
@@ -57,7 +57,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <style>
-    body { font-family: 'Inter', sans-serif; }
+    body { font-family: 'Inter', 'Noto Sans Telugu', sans-serif; }
     .fade-in { animation: fadeIn 0.25s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -536,7 +536,7 @@
       { id: 'slate', label: 'Clean Slate', border: 'border-l-slate-400', hex: '#94a3b8' }
     ];
 
-    const CHOICE_TYPES = ['multiple_choice', 'checkboxes', 'dropdown', 'image_choice', 'ranking', 'matrix', 'tag_selector'];
+    const CHOICE_TYPES = ['multiple_choice', 'checkboxes', 'dropdown', 'image_choice', 'ranking', 'matrix', 'tag_selector', 'star_rating', 'heart_rating'];
 
     // ==================== INITIAL APPLICATION STATE (CLEAN — ZERO DEMO DATA) ====================
     window.state = {
@@ -941,6 +941,9 @@
               <button onclick="openModal('ai-gen-modal')" class="bg-gold-500 hover:bg-gold-400 text-brand-950 font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition">
                 <i class="fa-solid fa-sparkles mr-1"></i>AI Generate
               </button>
+              <button onclick="openBulkPasteImport()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition" title="Paste numbered questions in Telugu or English">
+                <i class="fa-solid fa-paste mr-1"></i>Paste Questions
+              </button>
               <button onclick="openSurveyRunner('${survey.id}', true)" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition">
                 <i class="fa-solid fa-eye mr-1"></i>Preview & Test
               </button>
@@ -1187,6 +1190,11 @@
       const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
       if (!survey) return;
       const label = QUESTION_TYPES.find(t => t.id === type)?.label || 'Question';
+      const defaultOpts = type === 'star_rating'
+        ? ['⭐⭐⭐⭐⭐ (5) Excellent', '⭐⭐⭐⭐ (4) Good', '⭐⭐⭐ (3) Average', '⭐⭐ (2) Needs Improvement', '⭐ (1) Poor']
+        : type === 'heart_rating'
+          ? ['♥♥♥♥♥ (5) Loved it', '♥♥♥♥♡ (4) Liked it', '♥♥♥♡♡ (3) Okay', '♥♥♡♡♡ (2) Fair', '♥♡♡♡♡ (1) Poor']
+          : CHOICE_TYPES.includes(type) ? ['Option 1', 'Option 2', 'Option 3'] : [];
       survey.questions.push({
         id: 'q-' + Date.now(),
         section: 'New Section',
@@ -1197,12 +1205,72 @@
         accent: 'brand',
         layout: 'vertical',
         required: false,
-        options: CHOICE_TYPES.includes(type) ? ['Option A', 'Option B', 'Option C'] : [],
+        options: defaultOpts,
         logic: ''
       });
       persistCloud();
       renderActiveTab();
       showToast(`Added ${label}`, 'success');
+    }
+
+    function openBulkPasteImport() {
+      const text = prompt(
+        'Paste your numbered questions & options (Telugu / English supported).\nExample:\n1) Meeting ela undi? (Star Rating)\n⭐⭐⭐⭐⭐ (5) Excellent\n⭐⭐⭐⭐ (4) Good\n\n2) Feedback? (Long Answer)\n[Type here]'
+      );
+      if (!text || !text.trim()) return;
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      if (!survey) return;
+
+      const blocks = text.trim().split(/\n(?=\d+[\)\.])/).map(b => b.trim()).filter(Boolean);
+      let added = 0;
+      blocks.forEach((blk, bi) => {
+        const lines = blk.split('\n').map(l => l.trim()).filter(Boolean);
+        if (!lines.length) return;
+        const header = lines[0].replace(/^\d+[\)\.]\s*/, '');
+        const lower = header.toLowerCase();
+        let type = 'multiple_choice';
+        if (lower.includes('long answer') || lower.includes('paragraph') || lower.includes('opinion')) type = 'long_text';
+        else if (lower.includes('short answer')) type = 'short_text';
+        else if (lower.includes('star rating')) type = 'star_rating';
+        else if (lower.includes('checkbox')) type = 'checkboxes';
+        else if (lower.includes('dropdown')) type = 'dropdown';
+
+        const rest = lines.slice(1);
+        let placeholder = '';
+        const options = [];
+        rest.forEach(line => {
+          if (line.startsWith('[') && line.endsWith(']')) {
+            placeholder = line.slice(1, -1).trim();
+          } else {
+            const cleaned = line.replace(/^[○●•\-\*]\s*/, '').trim();
+            if (cleaned) options.push(cleaned);
+          }
+        });
+        if (!options.length && type === 'multiple_choice') type = 'long_text';
+
+        survey.questions.push({
+          id: 'q-' + Date.now() + '-' + bi,
+          section: 'Survey Questions',
+          type,
+          title: header.replace(/\s*\((Star Rating[^)]*|Multiple Choice|Long Answer|Short Answer|Yes\s*\/\s*No[^)]*)\)\s*$/i, '').trim(),
+          helperText: '',
+          placeholder,
+          accent: 'brand',
+          layout: 'vertical',
+          required: type !== 'long_text',
+          options,
+          logic: ''
+        });
+        added++;
+      });
+
+      if (added > 0) {
+        persistCloud();
+        renderActiveTab();
+        showToast(`Imported ${added} questions cleanly!`, 'success');
+      } else {
+        showToast('Could not detect numbered questions (use 1), 2), etc.)', 'warning');
+      }
     }
     function duplicateQuestion(qId) {
       const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
@@ -1405,10 +1473,10 @@
       const cls = 'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500';
       const ph = (q.placeholder || '').replace(/"/g, '&quot;');
       const helper = q.helperText ? `<p class="text-xs text-slate-400 mb-2">${q.helperText}</p>` : '';
-      const wrapCls = q.layout === 'horizontal' ? 'flex flex-wrap gap-2' : 'space-y-1.5';
+      const wrapCls = q.layout === 'horizontal' ? 'flex flex-wrap gap-2' : 'space-y-2';
       const itemCls = q.layout === 'horizontal'
-        ? 'inline-flex items-center gap-2 text-sm cursor-pointer px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
-        : 'flex items-center gap-2 text-sm cursor-pointer';
+        ? 'inline-flex items-center gap-2 text-sm cursor-pointer px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-brand-500 transition'
+        : 'flex items-center gap-2.5 text-sm cursor-pointer px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-brand-500 hover:bg-brand-50/40 dark:hover:bg-brand-950/30 transition';
 
       if (q.type === 'section_divider') return `${helper}<hr class="border-gold-400/50 my-1" />`;
       if (q.type === 'long_text') return `${helper}<textarea data-qid="${q.id}" rows="3" class="${cls}" placeholder="${ph || 'Type your response...'}"></textarea>`;
@@ -1422,8 +1490,14 @@
       if (q.type === 'thumbs') return `${helper}<div class="flex gap-4">${['👍 Thumbs Up','👎 Thumbs Down'].map(o => `<label class="${itemCls}"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
       if (q.type === 'emoji_mood') return `${helper}<div class="flex flex-wrap gap-2">${['😡 Poor','😕 Fair','😐 Okay','🙂 Good','🤩 Awesome'].map(o => `<label class="inline-flex items-center gap-1.5 text-sm cursor-pointer px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
       if (q.type === 'likert') return `${helper}<div class="flex flex-wrap gap-2">${['Strongly Disagree','Disagree','Neutral','Agree','Strongly Agree'].map(o => `<label class="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
-      if (q.type === 'star_rating') return `${helper}<select data-qid="${q.id}" class="${cls}"><option value="5">★★★★★ (5 — Excellent)</option><option value="4">★★★★☆ (4 — Good)</option><option value="3">★★★☆☆ (3 — Average)</option><option value="2">★★☆☆☆ (2 — Fair)</option><option value="1">★☆☆☆☆ (1 — Poor)</option></select>`;
-      if (q.type === 'heart_rating') return `${helper}<select data-qid="${q.id}" class="${cls}"><option value="5">♥♥♥♥♥ (5 — Loved it)</option><option value="4">♥♥♥♥♡ (4 — Liked it)</option><option value="3">♥♥♥♡♡ (3 — Okay)</option><option value="2">♥♥♡♡♡ (2 — Fair)</option><option value="1">♥♡♡♡♡ (1 — Poor)</option></select>`;
+      if (q.type === 'star_rating') {
+        const starOpts = (q.options && q.options.length) ? q.options : ['⭐⭐⭐⭐⭐ (5) Excellent', '⭐⭐⭐⭐ (4) Good', '⭐⭐⭐ (3) Average', '⭐⭐ (2) Needs Improvement', '⭐ (1) Poor'];
+        return `${helper}<div class="${wrapCls}">${starOpts.map(o => `<label class="${itemCls}"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${String(o).replace(/"/g, '&quot;')}" class="accent-gold-500" /><span>${o}</span></label>`).join('')}</div>`;
+      }
+      if (q.type === 'heart_rating') {
+        const heartOpts = (q.options && q.options.length) ? q.options : ['♥♥♥♥♥ (5) Loved it', '♥♥♥♥♡ (4) Liked it', '♥♥♥♡♡ (3) Okay', '♥♥♡♡♡ (2) Fair', '♥♡♡♡♡ (1) Poor'];
+        return `${helper}<div class="${wrapCls}">${heartOpts.map(o => `<label class="${itemCls}"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${String(o).replace(/"/g, '&quot;')}" class="accent-rose-500" /><span>${o}</span></label>`).join('')}</div>`;
+      }
       if (q.type === 'linear_scale') return `${helper}<div class="flex items-center gap-2 text-xs text-slate-400 mb-1 justify-between"><span>${q.lowLabel || '1 (Low)'}</span><span>${q.highLabel || '5 (High)'}</span></div><input data-qid="${q.id}" type="range" min="1" max="5" value="4" class="w-full accent-gold-500" />`;
       if (q.type === 'rating_scale' || q.type === 'nps') return `${helper}<div class="flex items-center gap-2 text-xs text-slate-400 mb-1 justify-between"><span>${q.lowLabel || (q.type === 'nps' ? '0 (Not Likely)' : '1 (Low)')}</span><span>${q.highLabel || '10 (Very Likely)'}</span></div><input data-qid="${q.id}" type="range" min="${q.type === 'nps' ? 0 : 1}" max="10" value="8" class="w-full accent-gold-500" />`;
       if (q.type === 'start_stop_continue') return `${helper}<textarea data-qid="${q.id}" rows="3" class="${cls}" placeholder="${ph || 'Start: ... | Stop: ... | Continue: ...'}"></textarea>`;
@@ -1446,12 +1520,13 @@
       const answers = {};
       s.questions.forEach(q => {
         const els = document.querySelectorAll(`#runner-body [data-qid="${q.id}"]`);
-        if (q.type === 'multiple_choice' || q.type === 'yes_no') {
+        if (!els.length) return;
+        if (els[0].type === 'radio') {
           const checked = [...els].find(e => e.checked);
           answers[q.id] = checked ? checked.value : '';
-        } else if (q.type === 'checkboxes') {
+        } else if (els[0].type === 'checkbox') {
           answers[q.id] = [...els].filter(e => e.checked).map(e => e.value).join(', ');
-        } else if (els[0]) {
+        } else {
           answers[q.id] = els[0].value || '';
         }
       });
@@ -2306,12 +2381,13 @@
 
       const answers = {};
       for (const q of s.questions) {
+        if (q.type === 'section_divider') continue;
         const els = document.querySelectorAll(`#public-runner-body [data-qid="${q.id}"]`);
         let val = '';
-        if (q.type === 'multiple_choice' || q.type === 'yes_no') {
+        if (els.length && els[0].type === 'radio') {
           const checked = [...els].find(e => e.checked);
           val = checked ? checked.value : '';
-        } else if (q.type === 'checkboxes') {
+        } else if (els.length && els[0].type === 'checkbox') {
           val = [...els].filter(e => e.checked).map(e => e.value).join(', ');
         } else if (els[0]) {
           val = els[0].value || '';
