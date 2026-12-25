@@ -315,6 +315,43 @@
     </div>
   </div>
 
+  <!-- Poll Create / Edit & Update Modal -->
+  <div id="poll-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="poll-edit-modal-title" class="font-bold text-lg text-brand-900 dark:text-white"><i class="fa-solid fa-pen-to-square text-gold-500 mr-2"></i>Edit Live Poll</h3>
+        <button onclick="closeModal('poll-edit-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Poll Question</label>
+          <input id="poll-edit-question" type="text" placeholder="e.g., Morning Meeting Time?" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Poll Options</label>
+            <button onclick="addPollEditorOption()" class="text-xs font-bold text-brand-700 dark:text-gold-400 hover:underline"><i class="fa-solid fa-plus mr-1"></i>Add Option</button>
+          </div>
+          <div id="poll-edit-options-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+            <input id="poll-edit-anon" type="checkbox" checked class="accent-brand-600" /> Anonymous Mode
+          </label>
+          <button id="poll-edit-reset-btn" onclick="resetPollVotesInEditor()" class="text-xs font-semibold text-amber-600 hover:underline hidden">
+            <i class="fa-solid fa-rotate-left mr-1"></i>Reset Votes to 0
+          </button>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button onclick="closeModal('poll-edit-modal')" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+          <button id="poll-edit-save-btn" onclick="savePollEditorModal()" class="bg-gradient-to-r from-brand-800 to-brand-950 hover:from-brand-700 hover:to-brand-900 text-white font-bold px-5 py-2 rounded-xl text-xs border border-gold-400/50 transition">
+            <i class="fa-solid fa-floppy-disk text-gold-400 mr-1.5"></i>Update Poll
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- AI Survey Generator Modal -->
   <div id="ai-gen-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gold-400/50 max-w-lg w-full p-6 fade-in">
@@ -1798,16 +1835,91 @@
       });
     }
 
+    let _editingPollId = null;
+    let _editingPollOptions = [];
+
     function createNewPoll() {
-      const q = prompt('Enter your Live Poll question:');
-      if (!q || !q.trim()) return;
-      const optsRaw = prompt('Enter options (comma-separated):', 'Yes, No, Maybe');
-      if (!optsRaw || !optsRaw.trim()) return;
-      const options = optsRaw.split(',').map(s => s.trim()).filter(Boolean).map(label => ({ label, votes: 0 }));
-      if (options.length < 2) return showToast('Enter at least 2 options', 'warning');
-      state.polls.unshift({ id: 'poll-' + Date.now(), question: q.trim(), anonymous: true, options });
-      persistCloud();
-      showToast('Live Poll created!', 'success');
+      openPollEditorModal(null);
+    }
+
+    function openPollEditorModal(pollId = null) {
+      _editingPollId = pollId;
+      const existing = pollId ? state.polls.find(p => p.id === pollId) : null;
+      document.getElementById('poll-edit-modal-title').innerHTML = existing
+        ? '<i class="fa-solid fa-pen-to-square text-gold-500 mr-2"></i>Edit &amp; Update Live Poll'
+        : '<i class="fa-solid fa-bolt text-gold-500 mr-2"></i>Create New Live Poll';
+      document.getElementById('poll-edit-save-btn').innerHTML = existing
+        ? '<i class="fa-solid fa-floppy-disk text-gold-400 mr-1.5"></i>Update Poll'
+        : '<i class="fa-solid fa-plus text-gold-400 mr-1.5"></i>Create Poll';
+      document.getElementById('poll-edit-question').value = existing ? existing.question : '';
+      document.getElementById('poll-edit-anon').checked = existing ? (existing.anonymous !== false) : true;
+      const resetBtn = document.getElementById('poll-edit-reset-btn');
+      if (resetBtn) resetBtn.classList.toggle('hidden', !existing);
+      _editingPollOptions = existing
+        ? existing.options.map(o => ({ label: o.label, votes: o.votes || 0 }))
+        : [{ label: 'Yes', votes: 0 }, { label: 'No', votes: 0 }, { label: 'Maybe', votes: 0 }];
+      renderPollEditorOptions();
+      openModal('poll-edit-modal');
+    }
+
+    function renderPollEditorOptions() {
+      const container = document.getElementById('poll-edit-options-list');
+      if (!container) return;
+      container.innerHTML = _editingPollOptions.map((opt, idx) => `
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-slate-400 w-5 text-center">${idx + 1}.</span>
+          <input type="text" value="${String(opt.label).replace(/"/g, '&quot;')}" oninput="_editingPollOptions[${idx}].label=this.value" placeholder="Option ${idx + 1}" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+          ${_editingPollId ? `<span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap px-1.5">${opt.votes} votes</span>` : ''}
+          <button onclick="removePollEditorOption(${idx})" class="w-7 h-7 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center shrink-0" title="Remove option">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function addPollEditorOption() {
+      _editingPollOptions.push({ label: '', votes: 0 });
+      renderPollEditorOptions();
+    }
+
+    function removePollEditorOption(idx) {
+      if (_editingPollOptions.length <= 2) return showToast('A poll needs at least 2 options', 'warning');
+      _editingPollOptions.splice(idx, 1);
+      renderPollEditorOptions();
+    }
+
+    function resetPollVotesInEditor() {
+      if (!confirm('Reset all votes on this poll to 0?')) return;
+      _editingPollOptions = _editingPollOptions.map(o => ({ ...o, votes: 0 }));
+      const existing = state.polls.find(p => p.id === _editingPollId);
+      if (existing) existing.votesLog = [];
+      renderPollEditorOptions();
+      showToast('Votes reset to 0 — click Update Poll to save', 'info');
+    }
+
+    function savePollEditorModal() {
+      const question = (document.getElementById('poll-edit-question')?.value || '').trim();
+      if (!question) return showToast('Please enter a poll question', 'warning');
+      const cleaned = _editingPollOptions.map(o => ({ label: o.label.trim(), votes: o.votes || 0 })).filter(o => o.label);
+      if (cleaned.length < 2) return showToast('Please enter at least 2 options', 'warning');
+      const anonymous = document.getElementById('poll-edit-anon')?.checked !== false;
+
+      if (_editingPollId) {
+        const existing = state.polls.find(p => p.id === _editingPollId);
+        if (existing) {
+          existing.question = question;
+          existing.anonymous = anonymous;
+          existing.options = cleaned;
+        }
+        persistCloud();
+        closeModal('poll-edit-modal');
+        showToast('Live Poll updated & synced!', 'success');
+      } else {
+        state.polls.unshift({ id: 'poll-' + Date.now(), question, anonymous, options: cleaned, votesLog: [] });
+        persistCloud();
+        closeModal('poll-edit-modal');
+        showToast('Live Poll created!', 'success');
+      }
       renderActiveTab();
     }
 
@@ -1827,15 +1939,18 @@
                 const total = poll.options.reduce((a, b) => a + b.votes, 0) || 1;
                 return `
                   <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Live • Anonymous</span>
-                      <div class="flex items-center gap-2">
-                        <span class="text-xs text-slate-400">${poll.options.reduce((a, b) => a + b.votes, 0)} votes</span>
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Live • ${poll.anonymous === false ? 'Tracked' : 'Anonymous'}</span>
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-xs text-slate-400 mr-1">${poll.options.reduce((a, b) => a + b.votes, 0)} votes</span>
                         <button onclick="openPollShareModal('${poll.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-gold-300 border border-brand-200 dark:border-brand-800 hover:bg-brand-100 transition" title="Share Link & QR Code">
                           <i class="fa-solid fa-qrcode mr-1"></i>QR / Share
                         </button>
-                        <button onclick="deletePoll('${poll.id}')" class="w-7 h-7 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center" title="Delete Poll">
-                          <i class="fa-solid fa-trash text-xs"></i>
+                        <button onclick="openPollEditorModal('${poll.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition" title="Edit & Update Poll">
+                          <i class="fa-solid fa-pen-to-square mr-1"></i>Edit
+                        </button>
+                        <button onclick="deletePoll('${poll.id}')" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 transition" title="Delete Poll">
+                          <i class="fa-solid fa-trash"></i>
                         </button>
                       </div>
                     </div>
