@@ -7,6 +7,7 @@ import {
   uid
 } from './templates.js';
 import { DIRECTORY, REUSABLE_QUESTION_BANK } from './directory.js';
+import { generateAISurvey, improveQuestionWording } from './ai.js';
 
 export function renderBuilderView(ctx) {
   const { viewRoot, state, esc, refreshIcons, saveSurvey, openGenericModal, showToast } = ctx;
@@ -23,9 +24,11 @@ export function renderBuilderView(ctx) {
         <p class="section-sub">Drag &amp; drop questions, configure branching logic, RBAC security, and quiz/voting engines</p>
       </div>
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <button class="btn btn-gold btn-sm" id="open-ai-gen-btn"><i data-lucide="sparkles"></i> AI Generate</button>
         <button class="btn btn-secondary btn-sm" id="open-qbank-btn"><i data-lucide="library"></i> Question Bank</button>
-        <button class="btn btn-secondary btn-sm" id="preview-survey-btn"><i data-lucide="eye"></i> Live Test</button>
-        <button class="btn btn-primary" id="publish-survey-btn"><i data-lucide="cloud-upload"></i> ${state.draftIsNew ? 'Publish Survey' : 'Save Changes'}</button>
+        <button class="btn btn-secondary btn-sm" id="save-draft-survey-btn"><i data-lucide="save"></i> Save Draft</button>
+        <button class="btn btn-secondary btn-sm" id="preview-survey-btn"><i data-lucide="eye"></i> Preview</button>
+        <button class="btn btn-primary" id="publish-survey-btn"><i data-lucide="cloud-upload"></i> ${state.draftIsNew ? 'Publish Survey' : 'Save &amp; Publish'}</button>
       </div>
     </div>
 
@@ -127,13 +130,29 @@ export function renderBuilderView(ctx) {
 
             <div class="grid-2">
               <div>
-                <label class="field-label">Meeting PIN / Passcode</label>
-                <input type="text" class="input mono" id="set-pin" value="${esc(s.passcode || '')}" placeholder="Optional PIN" />
+                <label class="field-label">Schedule Start Date</label>
+                <input type="date" class="input" id="set-starts" value="${esc(s.startsAt || '')}" />
               </div>
               <div>
-                <label class="field-label">Auto-Close Date</label>
+                <label class="field-label">Closing Date</label>
                 <input type="date" class="input" id="set-closes" value="${esc(s.closesAt || '')}" />
               </div>
+            </div>
+            <div style="margin-top:0.55rem;">
+              <label class="field-label">Meeting PIN / Passcode (Optional)</label>
+              <input type="text" class="input mono" id="set-pin" value="${esc(s.passcode || '')}" placeholder="Optional PIN" />
+            </div>
+            <div class="switch-row" style="margin-top:0.45rem;">
+              <div><span class="switch-title">Publish to Public Marketplace</span><span class="switch-hint">Share publicly so others can take or clone</span></div>
+              <label class="switch"><input type="checkbox" id="sw-public" ${s.isPublic ? 'checked' : ''} /><span class="switch-slider"></span></label>
+            </div>
+            <div class="switch-row">
+              <div><span class="switch-title">Allow Response Editing</span><span class="switch-hint">Managers/Admins can edit responses in Analytics</span></div>
+              <label class="switch"><input type="checkbox" id="sw-edit-resp" ${s.allowResponseEdit !== false ? 'checked' : ''} /><span class="switch-slider"></span></label>
+            </div>
+            <div class="switch-row">
+              <div><span class="switch-title">Issue Completion Certificate</span><span class="switch-hint">Generate printable certificate after submission</span></div>
+              <label class="switch"><input type="checkbox" id="sw-cert" ${s.issueCertificate ? 'checked' : ''} /><span class="switch-slider"></span></label>
             </div>
           </div>
         </details>
@@ -357,6 +376,7 @@ function renderQuestionEditorCard(q, idx, draft, esc) {
           <span class="mono muted-text" style="font-size:0.72rem;">Pipe ID: {{${q.id}}}</span>
         </div>
         <div style="display:flex;gap:0.35rem;">
+          <button type="button" class="btn btn-ghost btn-sm" data-ai-improve="${idx}" title="AI Question Improver" style="color:var(--gold);"><i data-lucide="sparkles"></i> Improve</button>
           <button type="button" class="icon-btn" data-move-q="${idx}:up" title="Move Up"><i data-lucide="arrow-up"></i></button>
           <button type="button" class="icon-btn" data-move-q="${idx}:down" title="Move Down"><i data-lucide="arrow-down"></i></button>
           <button type="button" class="icon-btn" data-dup-q="${idx}" title="Clone Question"><i data-lucide="copy"></i></button>
@@ -396,8 +416,12 @@ function bindBuilderHandlers(ctx) {
   bindChk('sw-weighted', 'weightedVoting');
   bindChk('sw-upvote', 'allowUpvoting');
   bindChk('sw-kiosk', 'kioskMode');
+  bindChk('sw-public', 'isPublic');
+  bindChk('sw-edit-resp', 'allowResponseEdit');
+  bindChk('sw-cert', 'issueCertificate');
 
   document.getElementById('set-pin').addEventListener('input', (e) => { draft.settings.passcode = e.target.value.trim(); });
+  document.getElementById('set-starts').addEventListener('change', (e) => { draft.settings.startsAt = e.target.value; });
   document.getElementById('set-closes').addEventListener('change', (e) => { draft.settings.closesAt = e.target.value; });
   document.getElementById('set-display-mode').addEventListener('change', (e) => { draft.settings.displayMode = e.target.value; });
   document.getElementById('set-quorum').addEventListener('input', (e) => { draft.settings.quorumTarget = parseInt(e.target.value, 10) || 60; });
@@ -433,6 +457,65 @@ function bindBuilderHandlers(ctx) {
       draft.questions.push(createQuestion(btn.dataset.addQ));
       rerender();
     });
+  });
+
+  // AI Survey Generator Modal
+  document.getElementById('open-ai-gen-btn').addEventListener('click', () => {
+    openGenericModal(
+      '✨ AI Survey Generator',
+      'Enter any topic and let AI craft tailored questions across multiple input types',
+      `<div style="display:flex;flex-direction:column;gap:0.85rem;">
+        <div><label class="field-label">Survey Topic / Theme</label><input type="text" class="input" id="ai-topic-inp" placeholder="e.g., Annual Youth Conference Feedback, Employee Wellness, Product Launch" /></div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Survey Goal</label>
+            <select class="select" id="ai-goal-sel">
+              <option value="feedback">Comprehensive Feedback &amp; Ratings</option>
+              <option value="poll">Quick Live Poll</option>
+              <option value="quiz">Auto-Scored Quiz / Assessment</option>
+              <option value="anonymous">Anonymous Culture Check</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Number of Questions</label>
+            <input type="number" class="input" id="ai-count-inp" min="3" max="10" value="6" />
+          </div>
+        </div>
+        <button class="btn btn-gold" id="run-ai-gen-btn"><i data-lucide="sparkles"></i> Generate Survey Now</button>
+      </div>`,
+      () => {
+        document.getElementById('run-ai-gen-btn').addEventListener('click', () => {
+          const topic = document.getElementById('ai-topic-inp').value.trim();
+          if (!topic) { showToast('Please enter a topic first', 'error'); return; }
+          const goal = document.getElementById('ai-goal-sel').value;
+          const cnt = document.getElementById('ai-count-inp').value;
+          state.draft = generateAISurvey(topic, goal, cnt, state.currentUser.id);
+          state.draftIsNew = true;
+          document.getElementById('generic-modal').classList.add('hidden');
+          showToast(`AI generated "${state.draft.title}"!`, 'success');
+          rerender();
+        });
+      }
+    );
+  });
+
+  // AI Question Improver
+  viewRoot.querySelectorAll('[data-ai-improve]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = +btn.dataset.aiImprove;
+      const q = draft.questions[idx];
+      q.label = improveQuestionWording(q.label, q.type);
+      showToast('✨ Question wording improved by AI!', 'success');
+      rerender();
+    });
+  });
+
+  // Save as Draft
+  document.getElementById('save-draft-survey-btn').addEventListener('click', async () => {
+    if (!draft.title.trim()) { showToast('Enter a title to save draft', 'error'); return; }
+    draft.status = 'draft';
+    await saveSurvey(draft, false);
+    showToast('Saved as Draft!', 'success');
   });
 
   // Reusable Question Bank Modal
@@ -568,6 +651,7 @@ function bindBuilderHandlers(ctx) {
   document.getElementById('publish-survey-btn').addEventListener('click', async () => {
     if (!draft.title.trim()) { showToast('Please enter a Survey Title', 'error'); return; }
     if (!draft.questions.length) { showToast('Add at least 1 question before publishing', 'error'); return; }
+    draft.status = 'live';
     await saveSurvey(draft, true);
   });
 }

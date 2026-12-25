@@ -1,6 +1,8 @@
 // Main Controller: Executive Dashboard, Sidebar Navigation, Bilingual EN/TE, Dynamic SVG Watermark, RBAC & Integrations
 import {
   signInWithGoogle,
+  loginWithEmail,
+  registerWithEmail,
   signOutGoogle,
   subscribeAuth,
   loadLocalPortalState,
@@ -11,14 +13,18 @@ import {
   saveSurveyToCloud,
   deleteSurveyFromCloud,
   submitResponseToCloud,
+  updateResponseInCloud,
+  deleteResponseFromCloud,
   upvoteResponseInCloud,
   saveCareTaskToCloud,
+  saveUserToCloud,
   logAuditEvent,
   sendWebhookPayload
 } from './firebase.js';
 import { createTranslator } from './i18n.js';
 import { DIRECTORY, ROLE_PERMISSIONS, SEED_SURVEYS, SEED_RESPONSES, SEED_SUBMISSIONS_LOG } from './directory.js';
 import { SPECIAL_TEMPLATES, createSurveyFromTemplate, uid } from './templates.js';
+import { generateAISurvey } from './ai.js';
 import { renderBuilderView } from './builder.js';
 import { renderRespondentView } from './respondent.js';
 import { renderAnalyticsView } from './analytics.js';
@@ -28,7 +34,8 @@ const local = loadLocalPortalState();
 
 const state = {
   lang: localStorage.getItem('sz_lang') || 'en',
-  currentUser: DIRECTORY.users[0], // Default Admin for full interactive testing
+  currentUser: DIRECTORY.users[0],
+  usersList: [...DIRECTORY.users],
   googleUser: null,
   surveys: local.surveys.length ? local.surveys : [...SEED_SURVEYS],
   responses: local.responses.length ? local.responses : [...SEED_RESPONSES],
@@ -91,7 +98,8 @@ function applyLanguageLabels() {
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     el.textContent = t(el.dataset.i18n);
   });
-  document.getElementById('lang-label').textContent = state.lang === 'en' ? 'EN / తెలుగు' : 'తెలుగు / EN';
+  const langSel = document.getElementById('lang-select');
+  if (langSel) langSel.value = state.lang;
 }
 
 function initChrome() {
@@ -106,13 +114,17 @@ function initChrome() {
     refreshIcons();
   });
 
-  // Bilingual switch
-  document.getElementById('lang-toggle-btn').addEventListener('click', () => {
-    state.lang = state.lang === 'en' ? 'te' : 'en';
-    localStorage.setItem('sz_lang', state.lang);
-    applyLanguageLabels();
-    renderCurrentRoute();
-  });
+  // 5-Language Switcher (EN / TE / HI / KO / TA)
+  const langSel = document.getElementById('lang-select');
+  if (langSel) {
+    langSel.value = state.lang;
+    langSel.addEventListener('change', (e) => {
+      state.lang = e.target.value;
+      localStorage.setItem('sz_lang', state.lang);
+      applyLanguageLabels();
+      renderCurrentRoute();
+    });
+  }
 
   // Sidebar collapse / mobile drawer
   const shell = document.getElementById('portal-shell');
@@ -126,28 +138,16 @@ function initChrome() {
   const roleSel = document.getElementById('role-switcher');
   roleSel.innerHTML = DIRECTORY.users.map((u) => `<option value="${u.id}">${esc(u.role)} — ${esc(u.name)}</option>`).join('');
   roleSel.addEventListener('change', (e) => {
-    const u = DIRECTORY.users.find((x) => x.id === e.target.value);
+    const u = state.usersList.find((x) => x.id === e.target.value) || DIRECTORY.users.find((x) => x.id === e.target.value);
     if (u) {
       state.currentUser = u;
-      showToast(`Switched RBAC identity to ${u.role} (${u.name})`);
+      showToast(`Switched active role to ${u.role} (${u.name})`);
       renderCurrentRoute();
     }
   });
 
-  // Google OAuth button
-  document.getElementById('google-auth-btn').addEventListener('click', async () => {
-    if (state.googleUser) {
-      await signOutGoogle();
-      showToast('Signed out of Google', 'success');
-    } else {
-      try {
-        const u = await signInWithGoogle();
-        showToast(`Signed in with Google: ${u.email}`, 'success');
-      } catch {
-        showToast('Google Sign-In cancelled or popup blocked', 'error');
-      }
-    }
-  });
+  // Secure Login / Registration Modal
+  document.getElementById('open-auth-modal-btn').addEventListener('click', openAuthModal);
 
   // Offline Queue Flush
   document.getElementById('offline-queue-btn').addEventListener('click', async () => {
@@ -244,6 +244,8 @@ function parseRoute() {
   if (parts[0] === 'builder') return { name: 'builder', id: parts[1] || '' };
   if (parts[0] === 'take' || parts[0] === 's' || parts[0] === 'f') return { name: 'take', id: parts[1] || '' };
   if (parts[0] === 'templates') return { name: 'templates' };
+  if (parts[0] === 'marketplace') return { name: 'marketplace' };
+  if (parts[0] === 'users') return { name: 'users' };
   if (parts[0] === 'analytics') return { name: 'analytics', id: parts[1] || '' };
   if (parts[0] === 'report') return { name: 'report', id: parts[1] || '' };
   if (parts[0] === 'integrations') return { name: 'integrations' };
@@ -292,6 +294,19 @@ function getSharedContext() {
       if (r) r.upvotes = (r.upvotes || 0) + 1;
       try { await upvoteResponseInCloud(respId, 1); } catch {}
       showToast('Upvoted!', 'success');
+      renderCurrentRoute();
+    },
+    editResponseRecord: async (respId, patch) => {
+      const r = state.responses.find((x) => x.id === respId);
+      if (r) Object.assign(r, patch);
+      try { await updateResponseInCloud(respId, patch); } catch {}
+      showToast('Response updated!', 'success');
+      renderCurrentRoute();
+    },
+    deleteResponseRecord: async (respId) => {
+      state.responses = state.responses.filter((x) => x.id !== respId);
+      try { await deleteResponseFromCloud(respId); } catch {}
+      showToast('Response deleted', 'success');
       renderCurrentRoute();
     },
     triggerCareTask: async (survey, resp) => {
@@ -355,6 +370,12 @@ function renderCurrentRoute() {
   } else if (route.name === 'templates') {
     document.getElementById('topbar-breadcrumb').textContent = t('navTemplates');
     renderTemplatesGallery(ctx);
+  } else if (route.name === 'marketplace') {
+    document.getElementById('topbar-breadcrumb').textContent = t('navMarketplace');
+    renderMarketplaceView(ctx);
+  } else if (route.name === 'users') {
+    document.getElementById('topbar-breadcrumb').textContent = t('navUsers');
+    renderUserManagementView(ctx);
   } else if (route.name === 'analytics' || route.name === 'report') {
     document.getElementById('topbar-breadcrumb').textContent = t('navAnalytics');
     if (!perm.canViewAnalytics && route.name === 'analytics') {
@@ -371,38 +392,152 @@ function renderCurrentRoute() {
   refreshIcons();
 }
 
+function openAuthModal() {
+  if (state.googleUser) {
+    openGenericModal(
+      'Account Session',
+      `Signed in as ${state.googleUser.email}`,
+      `<div style="text-align:center;padding:0.75rem 0;">
+        <p style="margin-bottom:1rem;">Active Firebase Account: <strong>${esc(state.googleUser.displayName || state.googleUser.email)}</strong></p>
+        <button class="btn btn-danger" id="modal-signout-btn"><i data-lucide="log-out"></i> Sign Out</button>
+      </div>`,
+      () => {
+        document.getElementById('modal-signout-btn').addEventListener('click', async () => {
+          await signOutGoogle();
+          document.getElementById('generic-modal').classList.add('hidden');
+          showToast('Signed out successfully', 'success');
+        });
+      }
+    );
+    return;
+  }
+
+  openGenericModal(
+    'Secure Login & Registration',
+    'Authenticate with Firebase Email/Password or Google OAuth 2.0',
+    `<div style="display:flex;flex-direction:column;gap:0.85rem;">
+      <div class="chip-group">
+        <button class="chip active" id="auth-tab-login">Login</button>
+        <button class="chip" id="auth-tab-reg">Register New Account</button>
+      </div>
+      <div id="auth-name-wrap" class="hidden">
+        <label class="field-label">Full Name</label>
+        <input type="text" class="input" id="auth-name" placeholder="Your full name" />
+      </div>
+      <div>
+        <label class="field-label">Email Address</label>
+        <input type="email" class="input" id="auth-email" placeholder="you@organization.org" />
+      </div>
+      <div>
+        <label class="field-label">Password</label>
+        <input type="password" class="input" id="auth-pass" placeholder="Minimum 6 characters" />
+      </div>
+      <div id="auth-role-wrap" class="hidden">
+        <label class="field-label">Account Role</label>
+        <select class="select" id="auth-role">
+          <option value="Respondent">Respondent</option>
+          <option value="Survey Creator">Survey Creator</option>
+          <option value="Manager">Manager</option>
+          <option value="Admin">Admin</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" id="auth-submit-btn">Login with Email</button>
+      <div style="text-align:center;" class="small muted-text">— OR —</div>
+      <button class="btn btn-gold" id="auth-google-btn"><i data-lucide="log-in"></i> Continue with Google</button>
+    </div>`,
+    () => {
+      let mode = 'login';
+      const tabL = document.getElementById('auth-tab-login');
+      const tabR = document.getElementById('auth-tab-reg');
+      const nameWrap = document.getElementById('auth-name-wrap');
+      const roleWrap = document.getElementById('auth-role-wrap');
+      const subBtn = document.getElementById('auth-submit-btn');
+
+      tabL.addEventListener('click', () => { mode = 'login'; tabL.classList.add('active'); tabR.classList.remove('active'); nameWrap.classList.add('hidden'); roleWrap.classList.add('hidden'); subBtn.textContent = 'Login with Email'; });
+      tabR.addEventListener('click', () => { mode = 'register'; tabR.classList.add('active'); tabL.classList.remove('active'); nameWrap.classList.remove('hidden'); roleWrap.classList.remove('hidden'); subBtn.textContent = 'Create Account'; });
+
+      subBtn.addEventListener('click', async () => {
+        const email = document.getElementById('auth-email').value.trim();
+        const pass = document.getElementById('auth-pass').value;
+        const name = document.getElementById('auth-name').value.trim();
+        const role = document.getElementById('auth-role').value;
+        if (!email || pass.length < 6) { showToast('Enter valid email and 6+ char password', 'error'); return; }
+        try {
+          if (mode === 'login') await loginWithEmail(email, pass);
+          else await registerWithEmail(name, email, pass, role);
+          document.getElementById('generic-modal').classList.add('hidden');
+          showToast(mode === 'login' ? 'Logged in successfully!' : 'Account registered!', 'success');
+        } catch (err) {
+          showToast(err.message || 'Authentication failed', 'error');
+        }
+      });
+
+      document.getElementById('auth-google-btn').addEventListener('click', async () => {
+        try {
+          const u = await signInWithGoogle();
+          document.getElementById('generic-modal').classList.add('hidden');
+          showToast(`Signed in as ${u.email}`, 'success');
+        } catch { showToast('Google Sign-In cancelled or popup blocked', 'error'); }
+      });
+    }
+  );
+}
+
 // =========================================================
-// MODULE A: EXECUTIVE DASHBOARD & DIRECTORY SYNC
+// MODULE A: EXECUTIVE DASHBOARD (ROYAL BLUE, WHITE & GOLD)
 // =========================================================
 function renderDashboard(ctx, perm) {
-  const activeCount = state.surveys.filter((s) => s.status !== 'closed').length;
-  const totalMembers = DIRECTORY.groups.reduce((a, g) => a + g.memberCount, 0);
-  const partRate = Math.min(100, Math.round((state.responses.length / Math.max(1, totalMembers)) * 100));
-  const alertCount = state.careTasks.length + state.responses.filter((r) => Object.values(r.answers || {}).some((v) => typeof v === 'number' && v > 0 && v <= 2)).length;
+  const totalSurveys = state.surveys.length;
+  const activeCount = state.surveys.filter((s) => s.status === 'live').length;
+  const completedCount = state.surveys.filter((s) => s.status === 'closed' || state.submissions.some((sub) => sub.surveyId === s.id && sub.userId === state.currentUser.id)).length;
+  const recentResps = state.responses.slice(0, 6);
 
   viewRoot.innerHTML = `
-    <div class="section-head">
-      <div>
-        <h1 class="section-title" style="font-size:1.5rem;">Executive Portal Dashboard</h1>
-        <p class="section-sub">Signed in as <strong>${esc(state.currentUser.name)}</strong> (${esc(state.currentUser.role)}) &bull; ${DIRECTORY.units.length} Units &bull; ${DIRECTORY.groups.length} Groups</p>
-      </div>
-      ${perm.canCreate ? `
-        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-          <button class="btn btn-primary" id="dash-blank-btn"><i data-lucide="file-plus-2"></i> ${t('startBlank')}</button>
-          <a href="#/templates" class="btn btn-secondary"><i data-lucide="layout-template"></i> ${t('navTemplates')}</a>
+    <section class="hero-royal">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;">
+        <div>
+          <span class="badge" style="background:rgba(251,191,36,0.2);color:#fcd34d;margin-bottom:0.55rem;">★ Professional Survey Management Suite</span>
+          <h1 style="font-size:1.7rem;font-weight:800;letter-spacing:-0.02em;">Welcome, ${esc(state.currentUser.name)}</h1>
+          <p style="color:rgba(255,255,255,0.82);font-size:0.92rem;margin-top:0.25rem;">Role: <strong>${esc(state.currentUser.role)}</strong> &bull; Build with Drag-and-Drop or AI, collect real-time responses, and export Excel/PDF reports.</p>
         </div>
-      ` : ''}
-    </div>
+        ${perm.canCreate ? `
+          <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
+            <button class="btn btn-gold" id="dash-ai-btn"><i data-lucide="sparkles"></i> ${t('aiGenerate')}</button>
+            <button class="btn btn-secondary" id="dash-blank-btn" style="background:#fff;color:#172554;"><i data-lucide="file-plus-2"></i> ${t('startBlank')}</button>
+          </div>
+        ` : ''}
+      </div>
+    </section>
 
     <div class="kpi-grid">
-      <div class="kpi-card" style="--kpi-accent:#4f46e5;"><div class="kpi-label">${t('kpiActive')}</div><div class="kpi-value">${activeCount}</div><div class="kpi-sub">${state.surveys.length} total in portal</div></div>
-      <div class="kpi-card" style="--kpi-accent:#0ea5e9;"><div class="kpi-label">${t('kpiResponses')}</div><div class="kpi-value">${state.responses.length}</div><div class="kpi-sub">Synced live with Firestore</div></div>
-      <div class="kpi-card" style="--kpi-accent:#10b981;"><div class="kpi-label">${t('kpiParticipation')}</div><div class="kpi-value">${partRate}%</div><div class="kpi-sub">Across ${totalMembers} directory members</div></div>
-      <div class="kpi-card" style="--kpi-accent:#ef4444;"><div class="kpi-label">${t('kpiAlerts')}</div><div class="kpi-value">${alertCount}</div><div class="kpi-sub">${state.careTasks.length} logged care tasks</div></div>
+      <div class="kpi-card" style="--kpi-accent:#1e40af;"><div class="kpi-label">${t('kpiTotal')}</div><div class="kpi-value">${totalSurveys}</div><div class="kpi-sub">All published &amp; drafts</div></div>
+      <div class="kpi-card" style="--kpi-accent:#059669;"><div class="kpi-label">${t('kpiActive')}</div><div class="kpi-value">${activeCount}</div><div class="kpi-sub">Live accepting responses</div></div>
+      <div class="kpi-card" style="--kpi-accent:#d97706;"><div class="kpi-label">${t('kpiCompleted')}</div><div class="kpi-value">${completedCount}</div><div class="kpi-sub">Closed or completed</div></div>
+      <div class="kpi-card" style="--kpi-accent:#0ea5e9;"><div class="kpi-label">${t('kpiResponses')}</div><div class="kpi-value">${state.responses.length}</div><div class="kpi-sub">Real-time cloud synced</div></div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:1.5rem;">
+      <div class="card">
+        <h3 style="margin-bottom:0.75rem;">Response Analytics Overview</h3>
+        <div style="height:200px;"><canvas id="dash_resp_chart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:0.75rem;">${t('recentActivity')}</h3>
+        ${recentResps.length === 0 ? '<p class="small muted-text">No recent responses yet.</p>' : recentResps.map((r) => {
+          const sv = state.surveys.find((s) => s.id === r.surveyId);
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0;border-bottom:1px solid var(--border);font-size:0.84rem;">
+              <div><strong>${esc(r.respondentName)}</strong> submitted <em>${esc(sv?.title || r.surveyId)}</em></div>
+              <span class="small muted-text">${new Date(r.submittedAt).toLocaleDateString()}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
     </div>
 
     <div class="section-head">
-      <div><h2 class="section-title">${t('pendingSurveys')}</h2><p class="section-sub">Assigned to your Unit/Group with live status badges</p></div>
+      <div><h2 class="section-title">Surveys &amp; Polls Directory</h2><p class="section-sub">Launch, share QR codes, duplicate, or inspect real-time analytics</p></div>
+      <a href="#/marketplace" class="btn btn-secondary btn-sm"><i data-lucide="globe"></i> Public Marketplace</a>
     </div>
 
     <div class="grid-3" style="margin-bottom:1.75rem;">
@@ -467,6 +602,37 @@ function renderDashboard(ctx, perm) {
       navigate('#/builder');
     });
   }
+  const aiBtn = document.getElementById('dash-ai-btn');
+  if (aiBtn) {
+    aiBtn.addEventListener('click', () => {
+      const topic = prompt('Enter any topic for the AI Survey Generator (e.g., Customer Satisfaction, Annual Retreat, Employee Pulse):');
+      if (!topic || !topic.trim()) return;
+      state.draft = generateAISurvey(topic.trim(), 'feedback', 6, state.currentUser.id);
+      state.draftIsNew = true;
+      showToast(`✨ AI generated "${state.draft.title}"!`, 'success');
+      navigate('#/builder');
+    });
+  }
+
+  // Mount Dashboard Response Analytics Chart
+  if (window.Chart) {
+    const dc = document.getElementById('dash_resp_chart');
+    if (dc) {
+      state.activeCharts.push(new window.Chart(dc, {
+        type: 'bar',
+        data: {
+          labels: state.surveys.slice(0, 6).map((s) => s.title.slice(0, 20)),
+          datasets: [{
+            label: 'Responses',
+            data: state.surveys.slice(0, 6).map((s) => state.responses.filter((r) => r.surveyId === s.id).length),
+            backgroundColor: ['#1e40af', '#d97706', '#0ea5e9', '#059669', '#7c3aed', '#f59e0b'],
+            borderRadius: 8
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      }));
+    }
+  }
   viewRoot.querySelectorAll('[data-share-sv]').forEach((b) => b.addEventListener('click', () => {
     const sv = state.surveys.find((x) => x.id === b.dataset.shareSv);
     if (sv) openShareModal(sv);
@@ -518,6 +684,125 @@ function renderTemplatesGallery(ctx) {
     state.draftIsNew = true;
     navigate('#/builder');
   }));
+}
+
+// =========================================================
+// PUBLIC SURVEY MARKETPLACE
+// =========================================================
+function renderMarketplaceView(ctx) {
+  const publicSurveys = state.surveys.filter((s) => s.settings?.isPublic || s.id.startsWith('seed_'));
+  viewRoot.innerHTML = `
+    <div class="section-head">
+      <div>
+        <h1 class="section-title" style="font-size:1.5rem;">🌐 Public Survey Marketplace</h1>
+        <p class="section-sub">Discover, take, or 1-click clone publicly shared surveys &amp; live community polls</p>
+      </div>
+      <a href="#/builder" class="btn btn-gold btn-sm"><i data-lucide="plus"></i> Publish Your Survey</a>
+    </div>
+    <div class="grid-3">
+      ${publicSurveys.map((sv) => `
+        <article class="card" style="border-top:4px solid #f59e0b;display:flex;flex-direction:column;gap:0.65rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="badge badge-warning">Public Marketplace</span>
+            <span class="small muted-text">${(sv.questions || []).length} Qs</span>
+          </div>
+          <h3>${esc(sv.title)}</h3>
+          <p class="small muted-text">${esc(sv.description || '')}</p>
+          <div style="display:flex;gap:0.45rem;margin-top:auto;padding-top:0.65rem;border-top:1px solid var(--border);">
+            <a href="#/take/${sv.id}" class="btn btn-primary btn-sm">Take Survey</a>
+            <button class="btn btn-secondary btn-sm" data-mkt-clone="${sv.id}"><i data-lucide="copy"></i> Clone</button>
+          </div>
+        </article>
+      `).join('')}
+    </div>
+  `;
+  viewRoot.querySelectorAll('[data-mkt-clone]').forEach((b) => b.addEventListener('click', async () => {
+    const sv = state.surveys.find((x) => x.id === b.dataset.mktClone);
+    if (!sv) return;
+    const copy = JSON.parse(JSON.stringify(sv));
+    copy.id = uid('srv');
+    copy.title = `${sv.title} (My Copy)`;
+    copy.slug = `copy-${Math.random().toString(36).slice(2, 6)}`;
+    await ctx.saveSurvey(copy, false);
+    state.draft = copy;
+    state.draftIsNew = false;
+    navigate(`#/builder/${copy.id}`);
+  }));
+}
+
+// =========================================================
+// USER MANAGEMENT & ROLE-BASED PERMISSIONS
+// =========================================================
+function renderUserManagementView(ctx) {
+  const roles = ['Admin', 'Survey Creator', 'Manager', 'Unit Leader', 'Group Leader', 'Respondent', 'Member'];
+  viewRoot.innerHTML = `
+    <div class="section-head">
+      <div>
+        <h1 class="section-title" style="font-size:1.5rem;">👥 User Management &amp; Roles</h1>
+        <p class="section-sub">Manage Admins, Survey Creators, Managers, and Respondents with live Firebase role sync</p>
+      </div>
+      <button class="btn btn-primary btn-sm" id="add-new-user-btn"><i data-lucide="user-plus"></i> Add User</button>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Email</th><th>Unit / Group</th><th>Assigned Role</th></tr></thead>
+          <tbody>
+            ${state.usersList.map((u) => `
+              <tr>
+                <td><strong>${esc(u.name)}</strong></td>
+                <td class="mono">${esc(u.email)}</td>
+                <td>${esc(u.unitId || 'U1')} / ${esc(u.groupId || 'G1')}</td>
+                <td>
+                  <select class="select" data-user-role="${u.id}" style="width:auto;padding:0.35rem 0.6rem;">
+                    ${roles.map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+                  </select>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  viewRoot.querySelectorAll('[data-user-role]').forEach((sel) => {
+    sel.addEventListener('change', async (e) => {
+      const u = state.usersList.find((x) => x.id === sel.dataset.userRole);
+      if (!u) return;
+      u.role = e.target.value;
+      try { await saveUserToCloud(u); } catch {}
+      showToast(`Updated ${u.name} to ${u.role}`, 'success');
+    });
+  });
+
+  document.getElementById('add-new-user-btn').addEventListener('click', () => {
+    openGenericModal(
+      'Add / Invite Organization User',
+      'Assign role-based permissions immediately',
+      `<div style="display:flex;flex-direction:column;gap:0.75rem;">
+        <div><label class="field-label">Full Name</label><input type="text" class="input" id="nu-name" placeholder="Full Name" /></div>
+        <div><label class="field-label">Email</label><input type="email" class="input" id="nu-email" placeholder="member@organization.org" /></div>
+        <div><label class="field-label">Role</label><select class="select" id="nu-role">${roles.map((r) => `<option value="${r}">${r}</option>`).join('')}</select></div>
+        <button class="btn btn-primary" id="nu-save-btn">Save User</button>
+      </div>`,
+      () => {
+        document.getElementById('nu-save-btn').addEventListener('click', async () => {
+          const name = document.getElementById('nu-name').value.trim();
+          const email = document.getElementById('nu-email').value.trim();
+          const role = document.getElementById('nu-role').value;
+          if (!name || !email) { showToast('Enter name and email', 'error'); return; }
+          const newUser = { id: uid('usr'), name, email, role, unitId: 'U1', groupId: 'G1', weight: role === 'Admin' ? 2 : 1 };
+          state.usersList.push(newUser);
+          try { await saveUserToCloud(newUser); } catch {}
+          document.getElementById('generic-modal').classList.add('hidden');
+          showToast(`Added ${name} (${role})`, 'success');
+          renderUserManagementView(ctx);
+        });
+      }
+    );
+  });
 }
 
 // =========================================================
@@ -609,8 +894,8 @@ window.addEventListener('hashchange', renderCurrentRoute);
 
 subscribeAuth((u) => {
   state.googleUser = u;
-  const btn = document.getElementById('google-auth-btn');
-  if (btn) btn.innerHTML = u ? `<i data-lucide="log-out"></i> <span>${esc(u.email.split('@')[0])}</span>` : `<i data-lucide="log-in"></i> <span>Google Sign-In</span>`;
+  const btn = document.getElementById('open-auth-modal-btn');
+  if (btn) btn.innerHTML = u ? `<i data-lucide="user-check"></i> <span>${esc(u.email.split('@')[0])}</span>` : `<i data-lucide="log-in"></i> <span>Login / Register</span>`;
   refreshIcons();
 });
 
@@ -626,6 +911,13 @@ subscribePortalData({
   onSubmissions: (list) => { if (list.length) state.submissions = list; },
   onCareTasks: (list) => { state.careTasks = list; },
   onAudit: (list) => { state.auditLog = list; },
+  onUsers: (list) => {
+    if (list.length) {
+      const merged = [...DIRECTORY.users];
+      list.forEach((u) => { if (!merged.some((m) => m.id === u.id)) merged.push(u); });
+      state.usersList = merged;
+    }
+  },
   onStatus: (status, label) => {
     const badge = document.getElementById('sync-badge');
     badge.className = `sync-pill ${status}`;

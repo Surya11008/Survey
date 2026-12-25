@@ -43,11 +43,20 @@ export function renderAnalyticsView(ctx, surveyId, isReadOnlyReport = false) {
     return;
   }
 
-  // Segment Filter
+  // Segment + Search Filter
   const fUnit = state.analyticsFilter.unit || 'all';
   const fGroup = state.analyticsFilter.group || 'all';
+  const fQuery = (state.analyticsFilter.query || '').trim().toLowerCase();
   const allResps = state.responses.filter((r) => r.surveyId === survey.id);
-  const resps = allResps.filter((r) => (fUnit === 'all' || r.unitId === fUnit) && (fGroup === 'all' || r.groupId === fGroup));
+  const resps = allResps.filter((r) => {
+    if (fUnit !== 'all' && r.unitId !== fUnit) return false;
+    if (fGroup !== 'all' && r.groupId !== fGroup) return false;
+    if (fQuery) {
+      const hay = `${r.respondentName || ''} ${r.unitId || ''} ${r.groupId || ''} ${JSON.stringify(r.answers || {})}`.toLowerCase();
+      if (!hay.includes(fQuery)) return false;
+    }
+    return true;
+  });
 
   const texts = extractTextCorpus(resps);
   const sentiments = { Positive: 0, Neutral: 0, 'Urgent Concern': 0 };
@@ -85,6 +94,7 @@ export function renderAnalyticsView(ctx, surveyId, isReadOnlyReport = false) {
           <button class="btn btn-secondary btn-sm" id="copy-report-link"><i data-lucide="link"></i> Report Link</button>
         ` : ''}
         <button class="btn btn-secondary btn-sm" id="exp-csv-btn"><i data-lucide="file-spreadsheet"></i> ${t('exportCSV')}</button>
+        <button class="btn btn-gold btn-sm" id="exp-xlsx-btn"><i data-lucide="table"></i> ${t('exportExcel')}</button>
         <button class="btn btn-secondary btn-sm" id="exp-json-btn"><i data-lucide="file-json"></i> ${t('exportJSON')}</button>
         <button class="btn btn-primary btn-sm" id="exp-pdf-btn"><i data-lucide="printer"></i> ${t('exportPDF')}</button>
       </div>
@@ -102,6 +112,7 @@ export function renderAnalyticsView(ctx, surveyId, isReadOnlyReport = false) {
           <option value="all">All Groups</option>
           ${DIRECTORY.groups.map((g) => `<option value="${g.id}" ${fGroup === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}
         </select>
+        <input type="text" class="input" id="flt-query" value="${esc(state.analyticsFilter.query || '')}" placeholder="Search responses..." style="width:190px;padding:0.38rem 0.7rem;" />
       </div>
       <div class="chip-group">
         ${['overview', 'crosstab', 'ai_insights', 'timeline'].map((tab) => `
@@ -130,6 +141,7 @@ export function renderAnalyticsView(ctx, surveyId, isReadOnlyReport = false) {
   if (svSel) svSel.addEventListener('change', (e) => navigate(`#/analytics/${e.target.value}`));
   document.getElementById('flt-unit').addEventListener('change', (e) => { state.analyticsFilter.unit = e.target.value; renderAnalyticsView(ctx, survey.id, isReadOnlyReport); });
   document.getElementById('flt-group').addEventListener('change', (e) => { state.analyticsFilter.group = e.target.value; renderAnalyticsView(ctx, survey.id, isReadOnlyReport); });
+  document.getElementById('flt-query').addEventListener('change', (e) => { state.analyticsFilter.query = e.target.value; renderAnalyticsView(ctx, survey.id, isReadOnlyReport); });
 
   viewRoot.querySelectorAll('[data-ana-tab]').forEach((b) => b.addEventListener('click', () => {
     state.analyticsTab = b.dataset.anaTab;
@@ -145,8 +157,25 @@ export function renderAnalyticsView(ctx, surveyId, isReadOnlyReport = false) {
   }
 
   document.getElementById('exp-csv-btn').addEventListener('click', () => exportCSV(survey, resps, showToast));
+  document.getElementById('exp-xlsx-btn').addEventListener('click', () => exportExcel(survey, resps, showToast));
   document.getElementById('exp-json-btn').addEventListener('click', () => exportJSON(survey, resps, showToast));
   document.getElementById('exp-pdf-btn').addEventListener('click', () => window.print());
+
+  viewRoot.querySelectorAll('[data-edit-resp]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const r = resps.find((x) => x.id === btn.dataset.editResp);
+      if (!r) return;
+      const note = prompt('Edit respondent display label / manager note:', r.respondentName || '');
+      if (note !== null) ctx.editResponseRecord?.(r.id, { respondentName: note.trim() || r.respondentName });
+    });
+  });
+
+  viewRoot.querySelectorAll('[data-del-resp]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!confirm('Delete this response?')) return;
+      ctx.deleteResponseRecord?.(btn.dataset.delResp);
+    });
+  });
 
   viewRoot.querySelectorAll('[data-trigger-care]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -234,12 +263,16 @@ function renderAnalyticsTabBody(survey, resps, words, sentiments, alerts, esc, t
   }
 
   if (tab === 'timeline') {
+    const canEdit = survey.settings?.allowResponseEdit !== false;
     return `
       <div class="card">
-        <h3 style="margin-bottom:0.85rem;">Individual Response Timeline</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;">
+          <h3>Individual Responses (${resps.length})</h3>
+          <span class="badge ${canEdit ? 'badge-success' : 'badge-neutral'}">${canEdit ? 'Edit Permission Enabled' : 'Read-Only Responses'}</span>
+        </div>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Time</th><th>Unit / Group</th><th>Identity</th><th>Highlights</th></tr></thead>
+            <thead><tr><th>Time</th><th>Unit / Group</th><th>Identity</th><th>Highlights</th>${canEdit ? '<th>Actions</th>' : ''}</tr></thead>
             <tbody>
               ${resps.map((r) => `
                 <tr>
@@ -247,6 +280,7 @@ function renderAnalyticsTabBody(survey, resps, words, sentiments, alerts, esc, t
                   <td>${esc(r.unitId)} / ${esc(r.groupId)}</td>
                   <td><span class="badge ${r.userId === null ? 'badge-success' : 'badge-neutral'}">${esc(r.respondentName)}</span></td>
                   <td class="small">${esc(extractTextCorpus([r]).join(' • ').slice(0, 140) || JSON.stringify(r.answers).slice(0, 120))}</td>
+                  ${canEdit ? `<td style="white-space:nowrap;"><button class="icon-btn" data-edit-resp="${r.id}" title="Edit"><i data-lucide="pencil"></i></button> <button class="icon-btn" data-del-resp="${r.id}" title="Delete" style="color:var(--danger);"><i data-lucide="trash-2"></i></button></td>` : ''}
                 </tr>
               `).join('')}
             </tbody>
@@ -256,37 +290,99 @@ function renderAnalyticsTabBody(survey, resps, words, sentiments, alerts, esc, t
     `;
   }
 
-  // Overview: Charts + Drop-Off Funnel
+  // Overview: Bar Chart + Pie Chart + Date-wise Trend + Question-wise Analytics & Drop-Off Funnel
   const qs = (survey.questions || []).filter((q) => !['section_header', 'media_embed'].includes(q.type));
   return `
-    <div class="grid-2" style="margin-bottom:1rem;">
+    <div class="grid-3" style="margin-bottom:1rem;">
       <div class="card">
-        <h3 style="margin-bottom:0.75rem;">Responses by Unit</h3>
-        <div style="height:220px;"><canvas id="ana_unit_chart"></canvas></div>
+        <h3 style="margin-bottom:0.65rem;">Responses by Unit (Bar)</h3>
+        <div style="height:210px;"><canvas id="ana_unit_chart"></canvas></div>
       </div>
       <div class="card">
-        <h3 style="margin-bottom:0.75rem;">Question Completion Drop-Off Funnel</h3>
-        ${qs.map((q, i) => {
-          const answered = resps.filter((r) => r.answers?.[q.id] !== undefined && r.answers?.[q.id] !== '').length;
-          const pct = resps.length ? Math.round((answered / resps.length) * 100) : 0;
-          return `<div class="funnel-step"><div style="display:flex;justify-content:space-between;font-size:0.8rem;"><span>Q${i + 1}: ${esc(q.label.slice(0, 42))}</span><strong>${answered}/${resps.length} (${pct}%)</strong></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
-        }).join('')}
+        <h3 style="margin-bottom:0.65rem;">Distribution Share (Pie)</h3>
+        <div style="height:210px;"><canvas id="ana_pie_chart"></canvas></div>
       </div>
+      <div class="card">
+        <h3 style="margin-bottom:0.65rem;">Date-Wise Response Trend</h3>
+        <div style="height:210px;"><canvas id="ana_date_chart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem;">
+      <h3 style="margin-bottom:0.75rem;">Question-Wise Analytics &amp; Completion Funnel</h3>
+      ${qs.map((q, i) => {
+        const answered = resps.filter((r) => r.answers?.[q.id] !== undefined && r.answers?.[q.id] !== '').length;
+        const pct = resps.length ? Math.round((answered / resps.length) * 100) : 0;
+        let breakdown = '';
+        if (['radio', 'yes_no', 'yes_no_maybe'].includes(q.type) && answered > 0) {
+          const opts = q.type === 'yes_no' ? ['Yes', 'No'] : q.type === 'yes_no_maybe' ? ['Yes', 'No', 'Maybe'] : (q.options || []);
+          breakdown = `<div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.35rem;">${opts.map((o) => {
+            const c = resps.filter((r) => r.answers?.[q.id] === o).length;
+            return `<span class="badge badge-neutral">${esc(o)}: ${Math.round((c / answered) * 100)}% (${c})</span>`;
+          }).join('')}</div>`;
+        }
+        return `<div class="funnel-step"><div style="display:flex;justify-content:space-between;font-size:0.82rem;"><span><strong>Q${i + 1}:</strong> ${esc(q.label.slice(0, 60))}</span><strong>${answered}/${resps.length} (${pct}%)</strong></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>${breakdown}</div>`;
+      }).join('')}
     </div>
   `;
 }
 
 function mountAnalyticsCharts(survey, resps, state) {
   if (!window.Chart) return;
-  const c = document.getElementById('ana_unit_chart');
-  if (!c) return;
   const labels = DIRECTORY.units.map((u) => u.name);
   const data = DIRECTORY.units.map((u) => resps.filter((r) => r.unitId === u.id).length);
-  state.activeCharts.push(new window.Chart(c, {
-    type: 'bar',
-    data: { labels, datasets: [{ label: 'Responses', data, backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981'], borderRadius: 8 }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
-  }));
+  const colors = ['#1e40af', '#f59e0b', '#0ea5e9', '#10b981'];
+
+  const c1 = document.getElementById('ana_unit_chart');
+  if (c1) {
+    state.activeCharts.push(new window.Chart(c1, {
+      type: 'bar',
+      data: { labels, datasets: [{ label: 'Responses', data, backgroundColor: colors, borderRadius: 8 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    }));
+  }
+
+  const c2 = document.getElementById('ana_pie_chart');
+  if (c2) {
+    state.activeCharts.push(new window.Chart(c2, {
+      type: 'pie',
+      data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 1 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    }));
+  }
+
+  const c3 = document.getElementById('ana_date_chart');
+  if (c3) {
+    const byDate = {};
+    resps.forEach((r) => {
+      const day = String(r.submittedAt || '').slice(0, 10) || 'Today';
+      byDate[day] = (byDate[day] || 0) + 1;
+    });
+    const dLabels = Object.keys(byDate).sort();
+    state.activeCharts.push(new window.Chart(c3, {
+      type: 'line',
+      data: { labels: dLabels, datasets: [{ label: 'Daily Responses', data: dLabels.map((d) => byDate[d]), borderColor: '#1e40af', backgroundColor: 'rgba(30,64,175,0.12)', fill: true, tension: 0.35 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    }));
+  }
+}
+
+function exportExcel(survey, resps, showToast) {
+  if (!window.XLSX) { showToast('Excel library loading... try CSV meanwhile', 'error'); return; }
+  const qs = survey.questions || [];
+  const rows = resps.map((r) => {
+    const obj = { SubmittedAt: r.submittedAt, Unit: r.unitId, Group: r.groupId, Respondent: r.respondentName };
+    qs.forEach((q) => {
+      const v = r.answers?.[q.id];
+      obj[q.label || q.id] = typeof v === 'object' ? JSON.stringify(v) : (v ?? '');
+    });
+    return obj;
+  });
+  const ws = window.XLSX.utils.json_to_sheet(rows);
+  const wb = window.XLSX.utils.book_new();
+  window.XLSX.utils.book_append_sheet(wb, ws, 'Responses');
+  window.XLSX.writeFile(wb, `${survey.slug || survey.id}_responses.xlsx`);
+  showToast('Excel (.xlsx) exported!', 'success');
 }
 
 function exportCSV(survey, resps, showToast) {

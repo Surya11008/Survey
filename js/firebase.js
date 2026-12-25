@@ -4,6 +4,9 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  updateProfile,
   signOut,
   onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -44,6 +47,26 @@ export async function signInWithGoogle() {
   return result.user;
 }
 
+export async function loginWithEmail(email, password) {
+  const res = await signInWithEmailAndPassword(auth, email, password);
+  return res.user;
+}
+
+export async function registerWithEmail(name, email, password, role = 'Respondent') {
+  const res = await createUserWithEmailAndPassword(auth, email, password);
+  if (name) await updateProfile(res.user, { displayName: name });
+  await saveUserToCloud({
+    id: res.user.uid,
+    name: name || email.split('@')[0],
+    email,
+    role,
+    unitId: 'U1',
+    groupId: 'G1',
+    createdAt: new Date().toISOString()
+  });
+  return res.user;
+}
+
 export async function signOutGoogle() {
   await signOut(auth);
 }
@@ -65,6 +88,7 @@ const RESPONSES_COL = collection(db, 'survey_attendance_data', 'survey_portal', 
 const SUBMISSIONS_COL = collection(db, 'survey_attendance_data', 'survey_portal', 'submissions_log');
 const CARE_COL = collection(db, 'survey_attendance_data', 'survey_portal', 'care_tasks');
 const AUDIT_COL = collection(db, 'survey_attendance_data', 'survey_portal', 'audit_log');
+const USERS_COL = collection(db, 'survey_attendance_data', 'survey_portal', 'users');
 
 const KEYS = {
   surveys: 'sz_portal_surveys_v3',
@@ -191,7 +215,29 @@ export function subscribePortalData(callbacks) {
     () => {}
   ));
 
+  unsubs.push(onSnapshot(
+    USERS_COL,
+    (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      callbacks.onUsers?.(list);
+    },
+    () => {}
+  ));
+
   return () => unsubs.forEach((u) => { try { u(); } catch {} });
+}
+
+export async function saveUserToCloud(user) {
+  await setDoc(doc(USERS_COL, user.id), user, { merge: true });
+  return user;
+}
+
+export async function updateResponseInCloud(responseId, patch) {
+  await updateDoc(doc(RESPONSES_COL, responseId), { ...patch, updatedAt: new Date().toISOString() });
+}
+
+export async function deleteResponseFromCloud(responseId) {
+  await deleteDoc(doc(RESPONSES_COL, responseId));
 }
 
 export async function saveSurveyToCloud(survey) {

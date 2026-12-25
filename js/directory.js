@@ -29,8 +29,11 @@ export const DIRECTORY = {
 
 export const ROLE_PERMISSIONS = {
   Admin: { canCreate: true, canEditAll: true, canViewAnalytics: true, canManageIntegrations: true, label: 'Admin (Full Control)' },
+  'Survey Creator': { canCreate: true, canEditAll: false, canViewAnalytics: true, canManageIntegrations: false, label: 'Survey Creator' },
+  Manager: { canCreate: true, canEditAll: true, canViewAnalytics: true, canManageIntegrations: false, label: 'Manager' },
   'Unit Leader': { canCreate: true, canEditAll: false, canViewAnalytics: true, canManageIntegrations: false, label: 'Unit Leader' },
   'Group Leader': { canCreate: true, canEditAll: false, canViewAnalytics: true, canManageIntegrations: false, label: 'Group Leader' },
+  Respondent: { canCreate: false, canEditAll: false, canViewAnalytics: false, canManageIntegrations: false, label: 'Respondent' },
   Member: { canCreate: false, canEditAll: false, canViewAnalytics: false, canManageIntegrations: false, label: 'Member (Respondent)' }
 };
 

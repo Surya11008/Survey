@@ -56,18 +56,19 @@ export function renderRespondentView(ctx, survey) {
     };
   }
 
-  // Expiry & Quota Checks
+  // Schedule Start, Expiry & Quota Checks
+  const isNotStarted = s.startsAt && new Date(s.startsAt) > new Date(new Date().toDateString());
   const isExpired = s.closesAt && new Date(s.closesAt) < new Date(new Date().toDateString());
   const isQuotaFull = s.quotaCap > 0 && responses.length >= s.quotaCap;
   const alreadySubmitted = s.oneResponsePerUser && submissions.some((sub) => sub.userId === user.id);
 
-  if (survey.status === 'closed' || isExpired || isQuotaFull) {
+  if (survey.status === 'closed' || isNotStarted || isExpired || isQuotaFull) {
     viewRoot.innerHTML = `
       <div class="fill-shell">
         <div class="card" style="text-align:center;padding:2.5rem 1.5rem;border-top:5px solid var(--danger);">
           <h2>${esc(survey.title)}</h2>
           <p class="muted-text" style="margin:0.65rem 0 1.25rem;">
-            ${isQuotaFull ? `Response quota (${s.quotaCap}) has been reached.` : isExpired ? `This survey closed on ${s.closesAt}.` : 'This survey is currently closed.'}
+            ${isNotStarted ? `This survey is scheduled to open on ${s.startsAt}.` : isQuotaFull ? `Response quota (${s.quotaCap}) has been reached.` : isExpired ? `This survey closed on ${s.closesAt}.` : 'This survey is currently closed.'}
           </p>
           <a href="#/" class="btn btn-primary">Return to Dashboard</a>
         </div>
@@ -129,23 +130,23 @@ export function renderRespondentView(ctx, survey) {
           <h2>${esc(s.thankYouMessage || 'Thank you! Your response has been recorded.')}</h2>
           <p class="muted-text small" style="margin-top:0.4rem;">${esc(survey.title)}</p>
 
-          ${state.fill.quizResult ? `
-            <div style="margin:1.25rem 0;">
-              <div class="badge badge-primary" style="font-size:1.1rem;padding:0.5rem 1.2rem;">
-                Score: ${state.fill.quizResult.earned} / ${state.fill.quizResult.total} (${state.fill.quizResult.pct}%)
-              </div>
+          ${(state.fill.quizResult || s.issueCertificate) ? `
+            <div style="margin:1.1rem 0;">
+              ${state.fill.quizResult ? `<div class="badge badge-primary" style="font-size:1.1rem;padding:0.5rem 1.2rem;">Score: ${state.fill.quizResult.earned} / ${state.fill.quizResult.total} (${state.fill.quizResult.pct}%)</div>` : ''}
               <div style="margin-top:0.75rem;">
-                <button class="btn btn-secondary btn-sm" id="open-cert-btn"><i data-lucide="award"></i> View Completion Certificate</button>
+                <button class="btn btn-gold btn-sm" id="open-cert-btn"><i data-lucide="award"></i> Download Completion Certificate</button>
               </div>
-              <div style="text-align:left;margin-top:1rem;display:flex;flex-direction:column;gap:0.55rem;">
-                ${state.fill.quizResult.breakdown.map((b, i) => `
-                  <div class="card" style="padding:0.75rem;border-left:4px solid ${b.isCorrect ? 'var(--success)' : 'var(--danger)'};">
-                    <div style="font-weight:700;font-size:0.88rem;">${i + 1}. ${esc(b.label)}</div>
-                    <div class="small">Your answer: <strong>${esc(b.given || '—')}</strong> &bull; Correct: <strong>${esc(b.correct)}</strong></div>
-                    ${b.explanation ? `<div class="small muted-text" style="margin-top:0.25rem;">💡 ${esc(b.explanation)}</div>` : ''}
-                  </div>
-                `).join('')}
-              </div>
+              ${state.fill.quizResult ? `
+                <div style="text-align:left;margin-top:1rem;display:flex;flex-direction:column;gap:0.55rem;">
+                  ${state.fill.quizResult.breakdown.map((b, i) => `
+                    <div class="card" style="padding:0.75rem;border-left:4px solid ${b.isCorrect ? 'var(--success)' : 'var(--danger)'};">
+                      <div style="font-weight:700;font-size:0.88rem;">${i + 1}. ${esc(b.label)}</div>
+                      <div class="small">Your answer: <strong>${esc(b.given || '—')}</strong> &bull; Correct: <strong>${esc(b.correct)}</strong></div>
+                      ${b.explanation ? `<div class="small muted-text" style="margin-top:0.25rem;">💡 ${esc(b.explanation)}</div>` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
             </div>
           ` : ''}
 
@@ -195,7 +196,7 @@ export function renderRespondentView(ctx, survey) {
             <div class="badge badge-primary" style="margin-bottom:0.75rem;">OFFICIAL COMPLETION BADGE</div>
             <h2 style="font-size:1.5rem;">${esc(user.name)}</h2>
             <p class="muted-text" style="margin:0.5rem 0;">Successfully completed <strong>${esc(survey.title)}</strong></p>
-            <div style="font-size:1.35rem;font-weight:800;color:var(--primary);margin:0.75rem 0;">Score: ${state.fill.quizResult.pct}%</div>
+            <div style="font-size:1.25rem;font-weight:800;color:var(--gold);margin:0.75rem 0;">${state.fill.quizResult ? `Score: ${state.fill.quizResult.pct}%` : 'Verified Completion ✓'}</div>
             <div class="small muted-text">Issued on ${new Date().toLocaleDateString()} &bull; s.sni.org.in</div>
             <button class="btn btn-primary btn-sm no-print" style="margin-top:1rem;" onclick="window.print()">Print / Save PDF</button>
           </div>`
@@ -349,6 +350,22 @@ export function renderRespondentView(ctx, survey) {
 
 function renderInputWidget(q, val, esc) {
   if (q.type === 'short_text') return `<input type="text" class="input" data-ans="${q.id}" value="${esc(val || '')}" placeholder="Type your answer..." />`;
+  if (q.type === 'number') return `<input type="number" class="input" data-ans="${q.id}" value="${esc(val || '')}" placeholder="Enter a number..." />`;
+  if (q.type === 'email') return `<input type="email" class="input" data-ans="${q.id}" value="${esc(val || '')}" placeholder="name@example.com" />`;
+  if (q.type === 'phone') return `<input type="tel" class="input" data-ans="${q.id}" value="${esc(val || '')}" placeholder="+91 98765 43210" />`;
+  if (q.type === 'date') return `<input type="date" class="input" data-ans="${q.id}" value="${esc(val || '')}" />`;
+  if (q.type === 'time') return `<input type="time" class="input" data-ans="${q.id}" value="${esc(val || '')}" />`;
+  if (q.type === 'yes_no') {
+    return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+      ${['Yes', 'No'].map((o) => `<button type="button" class="btn ${val === o ? 'btn-primary' : 'btn-secondary'}" data-pick="${q.id}:${o}">${o}</button>`).join('')}
+    </div>`;
+  }
+  if (q.type === 'star_rating') {
+    const n = Number(val) || 0;
+    return `<div style="display:flex;gap:0.4rem;">
+      ${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="btn ${n >= i ? 'btn-gold' : 'btn-secondary'}" data-pick-num="${q.id}:${i}" style="font-size:1.15rem;">★</button>`).join('')}
+    </div>`;
+  }
   if (q.type === 'long_text') {
     const len = String(val || '').length;
     return `

@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#312e81" />
-  <title>Survey Zone — Universal Internal Survey &amp; Feedback Portal</title>
+  <meta name="theme-color" content="#1e3a8a" />
+  <title>Survey Zone — Professional Survey Management Suite</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -49,9 +50,17 @@
           <i data-lucide="layout-template"></i>
           <span data-i18n="navTemplates">Templates</span>
         </a>
+        <a href="#/marketplace" class="side-link" data-route="marketplace">
+          <i data-lucide="globe"></i>
+          <span data-i18n="navMarketplace">Marketplace</span>
+        </a>
         <a href="#/analytics" class="side-link" data-route="analytics">
           <i data-lucide="bar-chart-3"></i>
-          <span data-i18n="navAnalytics">Analytics &amp; AI</span>
+          <span data-i18n="navAnalytics">Analytics &amp; Reports</span>
+        </a>
+        <a href="#/users" class="side-link" data-route="users">
+          <i data-lucide="users"></i>
+          <span data-i18n="navUsers">User Management</span>
         </a>
         <a href="#/integrations" class="side-link" data-route="integrations">
           <i data-lucide="shield-check"></i>
@@ -61,11 +70,11 @@
 
       <div class="sidebar-footer">
         <div class="rbac-card">
-          <div class="small muted-text" style="margin-bottom:0.35rem;font-weight:700;">Active Identity / RBAC</div>
+          <div class="small" style="margin-bottom:0.35rem;font-weight:700;color:var(--gold);">Active Role / Identity</div>
           <select id="role-switcher" class="select" style="padding:0.42rem 0.6rem;font-size:0.8rem;"></select>
-          <button class="btn btn-secondary btn-sm" id="google-auth-btn" style="width:100%;margin-top:0.5rem;">
+          <button class="btn btn-gold btn-sm" id="open-auth-modal-btn" style="width:100%;margin-top:0.5rem;">
             <i data-lucide="log-in"></i>
-            <span>Google Sign-In</span>
+            <span>Login / Register</span>
           </button>
         </div>
       </div>
@@ -87,10 +96,13 @@
             <span id="offline-queue-count">0 queued</span>
           </button>
 
-          <button class="pill-btn" id="lang-toggle-btn" title="Switch English / Telugu">
-            <i data-lucide="languages"></i>
-            <span id="lang-label">EN / తెలుగు</span>
-          </button>
+          <select id="lang-select" class="select" style="width:auto;padding:0.32rem 0.65rem;font-size:0.78rem;border-radius:999px;font-weight:700;" title="Select Language">
+            <option value="en">EN • English</option>
+            <option value="te">TE • తెలుగు</option>
+            <option value="hi">HI • हिन्दी</option>
+            <option value="ko">KO • 한국어</option>
+            <option value="ta">TA • தமிழ்</option>
+          </select>
 
           <div class="sync-pill" id="sync-badge" title="Firebase Real-time Connection">
             <span class="sync-dot"></span>
