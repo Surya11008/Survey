@@ -309,7 +309,7 @@
           <button onclick="copyResultViewLink()" class="bg-brand-700 hover:bg-brand-800 text-white px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap">Copy Result</button>
         </div>
       </div>
-      <button onclick="openSurveyRunner(state.shareSurveyId); closeModal('share-modal');" class="w-full bg-gold-500 hover:bg-gold-600 text-brand-950 font-semibold py-2.5 rounded-xl text-sm transition">
+      <button id="share-modal-open-btn" onclick="openSharedItemRunner()" class="w-full bg-gold-500 hover:bg-gold-600 text-brand-950 font-semibold py-2.5 rounded-xl text-sm transition">
         <i class="fa-solid fa-play mr-1.5"></i>Open Survey Runner
       </button>
     </div>
@@ -1402,12 +1402,15 @@
     function openShareModal(surveyId) {
       const s = state.surveys.find(i => i.id === surveyId);
       if (!s) return;
+      state.shareMode = 'survey';
       state.shareSurveyId = surveyId;
       document.getElementById('share-survey-title').textContent = s.title;
       const link = `${window.location.origin}${window.location.pathname}?survey=${surveyId}`;
       document.getElementById('share-link-input').value = link;
       const resLinkEl = document.getElementById('share-result-link-input');
       if (resLinkEl) resLinkEl.value = `${window.location.origin}${window.location.pathname}?result=${surveyId}`;
+      const btn = document.getElementById('share-modal-open-btn');
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-play mr-1.5"></i>Open Survey Runner';
       const qrEl = document.getElementById('qrcode-container');
       qrEl.innerHTML = '';
       try {
@@ -1418,19 +1421,52 @@
       openModal('share-modal');
     }
 
+    function openPollShareModal(pollId) {
+      const p = state.polls.find(i => i.id === pollId);
+      if (!p) return;
+      state.shareMode = 'poll';
+      state.sharePollId = pollId;
+      document.getElementById('share-survey-title').textContent = `Live Poll: ${p.question}`;
+      const link = `${window.location.origin}${window.location.pathname}?poll=${pollId}`;
+      document.getElementById('share-link-input').value = link;
+      const resLinkEl = document.getElementById('share-result-link-input');
+      if (resLinkEl) resLinkEl.value = `${window.location.origin}${window.location.pathname}?poll_result=${pollId}`;
+      const btn = document.getElementById('share-modal-open-btn');
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-square-poll-vertical mr-1.5"></i>Open Live Poll';
+      const qrEl = document.getElementById('qrcode-container');
+      qrEl.innerHTML = '';
+      try {
+        new QRCode(qrEl, { text: link, width: 170, height: 170, colorDark: '#0f2557', colorLight: '#ffffff' });
+      } catch {
+        qrEl.innerHTML = '<div class="text-xs text-slate-500 p-6">QR Preview Ready</div>';
+      }
+      openModal('share-modal');
+    }
+
+    function openSharedItemRunner() {
+      if (state.shareMode === 'poll') {
+        const link = document.getElementById('share-link-input')?.value;
+        closeModal('share-modal');
+        if (link) window.open(link, '_blank');
+      } else {
+        openSurveyRunner(state.shareSurveyId);
+        closeModal('share-modal');
+      }
+    }
+
     function copyShareLink() {
       const input = document.getElementById('share-link-input');
-      input.select();
-      document.execCommand('copy');
-      showToast('Unique survey link copied!', 'success');
+      navigator.clipboard?.writeText(input.value).catch(() => { input.select(); document.execCommand('copy'); });
+      showToast(state.shareMode === 'poll' ? 'Live Poll link copied!' : 'Unique survey link copied!', 'success');
     }
 
     function copyPersonalizedLink() {
       const email = (document.getElementById('share-member-email')?.value || '').trim();
       if (!email) return showToast('Enter member Gmail or Name first', 'warning');
-      const link = `${window.location.origin}${window.location.pathname}?survey=${state.shareSurveyId}&u=${encodeURIComponent(email)}`;
+      const param = state.shareMode === 'poll' ? `poll=${state.sharePollId}` : `survey=${state.shareSurveyId}`;
+      const link = `${window.location.origin}${window.location.pathname}?${param}&u=${encodeURIComponent(email)}`;
       navigator.clipboard?.writeText(link).catch(() => {});
-      showToast(`Personalized link copied for ${email}!`, 'success');
+      showToast(`Personalized ${state.shareMode === 'poll' ? 'poll' : 'survey'} link copied for ${email}!`, 'success');
     }
 
     function copyResultViewLink() {
@@ -1791,9 +1827,17 @@
                 const total = poll.options.reduce((a, b) => a + b.votes, 0) || 1;
                 return `
                   <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                       <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Live • Anonymous</span>
-                      <span class="text-xs text-slate-400">${poll.options.reduce((a, b) => a + b.votes, 0)} votes</span>
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-400">${poll.options.reduce((a, b) => a + b.votes, 0)} votes</span>
+                        <button onclick="openPollShareModal('${poll.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-gold-300 border border-brand-200 dark:border-brand-800 hover:bg-brand-100 transition" title="Share Link & QR Code">
+                          <i class="fa-solid fa-qrcode mr-1"></i>QR / Share
+                        </button>
+                        <button onclick="deletePoll('${poll.id}')" class="w-7 h-7 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center" title="Delete Poll">
+                          <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                      </div>
                     </div>
                     <h4 class="font-bold text-brand-900 dark:text-white">${poll.question}</h4>
                     <div class="space-y-2.5">
@@ -1844,6 +1888,14 @@
       p.options[optIdx].votes += 1;
       persistCloud();
       showToast('Vote recorded anonymously & synced!', 'success');
+      renderActiveTab();
+    }
+
+    function deletePoll(pollId) {
+      if (!confirm('Delete this live poll?')) return;
+      state.polls = state.polls.filter(i => i.id !== pollId);
+      persistCloud();
+      showToast('Live poll deleted', 'info');
       renderActiveTab();
     }
 
@@ -2026,8 +2078,11 @@
     const _urlParams = new URLSearchParams(window.location.search);
     window.publicSurveyId = _urlParams.get('survey');
     window.publicResultId = _urlParams.get('result');
+    window.publicPollId = _urlParams.get('poll');
+    window.publicPollResultId = _urlParams.get('poll_result');
     window.publicTrackedUser = (_urlParams.get('u') || '').trim();
     window.publicSurveySubmitted = false;
+    window.publicPollVoted = false;
 
     function getAutoCapturedIdentity() {
       if (window.publicTrackedUser) return window.publicTrackedUser;
@@ -2058,18 +2113,26 @@
         return;
       }
 
+      // 1b. Direct Live Poll Link (?poll=<id>) -> Standalone voting page (NO dashboard)
+      if (window.publicPollId) {
+        shell.classList.add('hidden');
+        page.classList.remove('hidden');
+        renderPublicPollPage(window.publicPollId);
+        return;
+      }
+
       const user = window.activeSessionUser;
 
       // 2. Not Logged In -> Clean Login Gate (Admin dashboard & data stay 100% hidden)
       if (!user || !user.email) {
         shell.classList.add('hidden');
         page.classList.remove('hidden');
-        renderLoginGatePage(Boolean(window.publicResultId));
+        renderLoginGatePage(Boolean(window.publicResultId || window.publicPollResultId));
         return;
       }
 
       // 3. Logged in as Admin (Admin11008@gmai.com / admin11008@gmail.com)
-      if (isAdminEmail(user.email) && !window.publicResultId) {
+      if (isAdminEmail(user.email) && !window.publicResultId && !window.publicPollResultId) {
         page.classList.add('hidden');
         shell.classList.remove('hidden');
         if (!fromSnapshot) switchTab(state.activeTab || 'dashboard');
@@ -2077,14 +2140,94 @@
         return;
       }
 
-      // 4. Normal User (or Result View Link ?result=<id>) -> User Personal Portal / Shared Result View ONLY
+      // 4. Normal User (or Result View Link ?result=<id> / ?poll_result=<id>) -> User Personal Portal / Shared Result View ONLY
       shell.classList.add('hidden');
       page.classList.remove('hidden');
       if (window.publicResultId) {
         grantSharedResultToUser(user.email, window.publicResultId);
         state.userViewingResultId = window.publicResultId;
       }
+      if (window.publicPollResultId) {
+        const pollKey = 'poll:' + window.publicPollResultId;
+        grantSharedResultToUser(user.email, pollKey);
+        state.userViewingResultId = pollKey;
+      }
       renderUserPersonalPortal(user);
+    };
+
+    function renderPublicPollPage(pollId) {
+      const page = document.getElementById('public-survey-page');
+      const poll = state.polls.find(p => p.id === pollId);
+      if (!poll) {
+        page.innerHTML = `
+          <div class="max-w-lg mx-auto mt-16 bg-white dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-800 shadow-xl text-center">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center text-xl mb-3"><i class="fa-solid fa-spinner fa-spin"></i></div>
+            <h2 class="font-bold text-lg text-brand-900 dark:text-white">Loading Live Poll...</h2>
+            <p class="text-xs text-slate-500 mt-1">If this poll does not load, it may have been removed or closed.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const totalVotes = poll.options.reduce((a, b) => a + b.votes, 0);
+      page.innerHTML = `
+        <div class="max-w-xl mx-auto mt-10 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border-t-4 border-t-gold-500 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5 fade-in">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live Poll
+            </span>
+            <span class="text-xs font-semibold text-slate-400">${totalVotes} ${totalVotes === 1 ? 'vote' : 'votes'}</span>
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-brand-900 dark:text-white leading-snug">${poll.question}</h1>
+            <p class="text-xs text-slate-500 mt-1">${window.publicPollVoted ? 'Thank you! Your vote has been recorded. Live results below:' : 'Tap an option below to cast your vote:'}</p>
+          </div>
+          ${window.publicPollVoted ? `
+            <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
+              <i class="fa-solid fa-circle-check text-sm"></i> Vote recorded successfully!
+            </div>
+          ` : ''}
+          <div class="space-y-3">
+            ${poll.options.map((opt, oi) => {
+              const pct = totalVotes ? Math.round((opt.votes / totalVotes) * 100) : 0;
+              return window.publicPollVoted ? `
+                <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
+                  <div class="flex justify-between text-sm font-bold mb-1.5">
+                    <span class="text-slate-800 dark:text-white">${opt.label}</span>
+                    <span class="text-brand-700 dark:text-gold-400">${pct}% (${opt.votes})</span>
+                  </div>
+                  <div class="h-3 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-brand-700 to-gold-500 rounded-full transition-all duration-500" style="width:${pct}%"></div>
+                  </div>
+                </div>
+              ` : `
+                <button onclick="submitPublicPollVote('${poll.id}', ${oi})" class="w-full text-left p-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 hover:border-gold-500 hover:bg-brand-50/50 dark:hover:bg-brand-950/40 font-semibold text-sm text-slate-800 dark:text-white transition flex items-center justify-between group">
+                  <span>${opt.label}</span>
+                  <i class="fa-solid fa-circle-chevron-right text-slate-300 group-hover:text-gold-500 transition"></i>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <div class="pt-2 text-center text-[11px] text-slate-400">Powered by SNI Survey Pro</div>
+        </div>
+      `;
+    }
+
+    window.submitPublicPollVote = function submitPublicPollVote(pollId, optIdx) {
+      const poll = state.polls.find(p => p.id === pollId);
+      if (!poll || window.publicPollVoted) return;
+      poll.options[optIdx].votes += 1;
+      poll.votesLog = Array.isArray(poll.votesLog) ? poll.votesLog : [];
+      const voter = getAutoCapturedIdentity() || 'Anonymous';
+      poll.votesLog.unshift({
+        voter,
+        option: poll.options[optIdx].label,
+        date: new Date().toISOString().slice(0, 10)
+      });
+      window.publicPollVoted = true;
+      persistCloud();
+      showToast('Vote submitted!', 'success');
+      renderPublicPollPage(pollId);
     };
 
     function renderLoginGatePage(isForResult) {
@@ -2133,7 +2276,15 @@
       const page = document.getElementById('public-survey-page');
       const emailKey = user.email.trim().toLowerCase();
       const sharedIds = Array.isArray(state.userSharedResults?.[emailKey]) ? state.userSharedResults[emailKey] : [];
-      const sharedSurveys = sharedIds.map(id => state.surveys.find(s => s.id === id)).filter(Boolean);
+      const sharedItems = sharedIds.map(id => {
+        if (String(id).startsWith('poll:')) {
+          const pid = String(id).slice(5);
+          const p = state.polls.find(x => x.id === pid);
+          return p ? { kind: 'poll', key: id, item: p } : null;
+        }
+        const sv = state.surveys.find(s => s.id === id);
+        return sv ? { kind: 'survey', key: id, item: sv } : null;
+      }).filter(Boolean);
 
       // User's own named submissions (NEVER shows anonymous or hideName surveys)
       const mySubmissions = state.responses.filter(r => {
@@ -2145,7 +2296,9 @@
         return rEmail === emailKey || rName === emailKey;
       });
 
-      const viewingSurvey = state.userViewingResultId ? state.surveys.find(s => s.id === state.userViewingResultId) : null;
+      const isViewingPoll = String(state.userViewingResultId || '').startsWith('poll:');
+      const viewingPoll = isViewingPoll ? state.polls.find(p => p.id === String(state.userViewingResultId).slice(5)) : null;
+      const viewingSurvey = !isViewingPoll && state.userViewingResultId ? state.surveys.find(s => s.id === state.userViewingResultId) : null;
 
       page.innerHTML = `
         <div class="max-w-4xl mx-auto space-y-5 fade-in">
@@ -2159,18 +2312,18 @@
               </div>
             </div>
             <div class="flex items-center gap-2">
-              ${isAdminEmail(user.email) ? `<button onclick="window.publicResultId=null; state.userViewingResultId=null; window.history.replaceState({},'',window.location.pathname); routeAppView();" class="bg-gold-500 text-brand-950 font-bold text-xs px-3.5 py-2 rounded-xl">Admin Dashboard</button>` : ''}
+              ${isAdminEmail(user.email) ? `<button onclick="window.publicResultId=null; window.publicPollResultId=null; state.userViewingResultId=null; localStorage.removeItem('sni_user_result_id_v1'); window.history.replaceState({},'',window.location.pathname); routeAppView();" class="bg-gold-500 text-brand-950 font-bold text-xs px-3.5 py-2 rounded-xl">Admin Dashboard</button>` : ''}
               <button onclick="handleAuthAction('signout')" class="bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">
                 <i class="fa-solid fa-right-from-bracket mr-1"></i>Sign Out
               </button>
             </div>
           </div>
 
-          ${viewingSurvey ? renderSharedResultDetailCard(viewingSurvey) : `
+          ${viewingPoll ? renderSharedPollResultDetailCard(viewingPoll) : viewingSurvey ? renderSharedResultDetailCard(viewingSurvey) : `
             <!-- User Portal Tabs -->
             <div class="flex gap-2">
               <button onclick="state.userPortalTab='shared'; localStorage.setItem('sni_user_tab_v1','shared'); routeAppView();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${state.userPortalTab==='shared' ? 'bg-brand-800 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">
-                <i class="fa-solid fa-chart-column text-gold-400 mr-1.5"></i>Shared Survey Results (${sharedSurveys.length})
+                <i class="fa-solid fa-chart-column text-gold-400 mr-1.5"></i>Shared Results (${sharedItems.length})
               </button>
               <button onclick="state.userPortalTab='mine'; localStorage.setItem('sni_user_tab_v1','mine'); routeAppView();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${state.userPortalTab==='mine' ? 'bg-brand-800 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">
                 <i class="fa-solid fa-clock-rotate-left text-gold-400 mr-1.5"></i>My Submissions (${mySubmissions.length})
@@ -2178,15 +2331,31 @@
             </div>
 
             ${state.userPortalTab === 'shared' ? (
-              sharedSurveys.length === 0 ? `
+              sharedItems.length === 0 ? `
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-12 border border-dashed border-slate-300 dark:border-slate-700 text-center">
                   <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center text-xl mb-3"><i class="fa-solid fa-inbox"></i></div>
                   <h3 class="font-bold text-slate-700 dark:text-slate-200">No Shared Results Yet</h3>
-                  <p class="text-xs text-slate-500 mt-1">When the Admin sends you a Survey Result Link, opening it will save and show that survey's results here.</p>
+                  <p class="text-xs text-slate-500 mt-1">When the Admin sends you a Survey or Poll Result Link, opening it will save and show those results here.</p>
                 </div>
               ` : `
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  ${sharedSurveys.map(sv => {
+                  ${sharedItems.map(entry => {
+                    if (entry.kind === 'poll') {
+                      const p = entry.item;
+                      const votes = p.options.reduce((a, b) => a + b.votes, 0);
+                      return `
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
+                          <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Live Poll • ${votes} Votes</span>
+                            <h4 class="font-bold text-brand-900 dark:text-white text-base mt-1">${p.question}</h4>
+                          </div>
+                          <button onclick="state.userViewingResultId='${entry.key}'; localStorage.setItem('sni_user_result_id_v1','${entry.key}'); routeAppView();" class="w-full bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold py-2.5 rounded-xl">
+                            <i class="fa-solid fa-eye text-gold-400 mr-1.5"></i>View Poll Results
+                          </button>
+                        </div>
+                      `;
+                    }
+                    const sv = entry.item;
                     const cnt = state.responses.filter(r => r.surveyId === sv.id).length;
                     return `
                       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
@@ -2236,6 +2405,58 @@
               `
             )}
           `}
+        </div>
+      `;
+    }
+
+    function renderSharedPollResultDetailCard(poll) {
+      const total = poll.options.reduce((a, b) => a + b.votes, 0);
+      const log = Array.isArray(poll.votesLog) ? poll.votesLog : [];
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button onclick="state.userViewingResultId=null; localStorage.removeItem('sni_user_result_id_v1'); window.publicPollResultId=null; window.history.replaceState({},'',window.location.pathname); routeAppView();" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl">
+              ← Back to My Portal
+            </button>
+            <span class="text-xs font-bold text-emerald-600">${total} Total Votes</span>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Live Poll Results</span>
+              <h2 class="text-xl font-extrabold text-brand-900 dark:text-white mt-0.5">${poll.question}</h2>
+            </div>
+            <div class="space-y-3">
+              ${poll.options.map(opt => {
+                const pct = total ? Math.round((opt.votes / total) * 100) : 0;
+                return `
+                  <div>
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                      <span>${opt.label}</span>
+                      <span class="text-brand-700 dark:text-gold-400">${pct}% (${opt.votes})</span>
+                    </div>
+                    <div class="h-3 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div class="h-full bg-gradient-to-r from-brand-700 to-gold-500 rounded-full" style="width:${pct}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            ${log.length ? `
+              <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Vote Log (${log.length})</h4>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 dark:bg-slate-950 text-slate-500">
+                      <tr><th class="px-3 py-2">Voter</th><th class="px-3 py-2">Selected Option</th><th class="px-3 py-2">Date</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                      ${log.map(v => `<tr><td class="px-3 py-2 font-semibold">${v.voter}</td><td class="px-3 py-2">${v.option}</td><td class="px-3 py-2 text-slate-400">${v.date}</td></tr>`).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ` : ''}
+          </div>
         </div>
       `;
     }
