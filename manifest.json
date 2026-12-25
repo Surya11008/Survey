@@ -1,7 +1,7 @@
 {
   "name": "SNI Survey Pro",
-  "short_name": "SNI Survey",
-  "description": "Executive Survey, Live Poll & Analytics Platform",
+  "short_name": "SNI Survey Pro",
+  "description": "SNI Survey Pro",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
