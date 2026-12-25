@@ -176,7 +176,7 @@
         <div class="flex items-center gap-3 p-2 rounded-xl bg-white/5 hover:bg-white/10 transition cursor-pointer" onclick="openAuthModal()">
           <div id="user-avatar" class="w-9 h-9 rounded-full bg-gold-500 text-brand-950 font-bold flex items-center justify-center shrink-0 text-sm">A</div>
           <div class="sidebar-label overflow-hidden flex-1">
-            <div id="sidebar-user-name" class="text-sm font-semibold truncate">Aarav Reddy</div>
+            <div id="sidebar-user-name" class="text-sm font-semibold truncate">Admin</div>
             <div id="sidebar-user-role" class="text-[11px] text-gold-300 truncate">Admin • Online</div>
           </div>
           <i class="sidebar-label fa-solid fa-right-to-bracket text-xs text-blue-200"></i>
@@ -452,11 +452,11 @@
         if (!snap.exists()) return;
         const data = snap.data();
         isRemoteApply = true;
-        if (Array.isArray(data.surveys) && data.surveys.length) window.state.surveys = data.surveys;
+        if (Array.isArray(data.surveys)) window.state.surveys = data.surveys;
         if (Array.isArray(data.responses)) window.state.responses = data.responses;
-        if (Array.isArray(data.polls) && data.polls.length) window.state.polls = data.polls;
-        if (Array.isArray(data.users) && data.users.length) window.state.users = data.users;
-        if (Array.isArray(data.activities) && data.activities.length) window.state.activities = data.activities;
+        if (Array.isArray(data.polls)) window.state.polls = data.polls;
+        if (Array.isArray(data.users)) window.state.users = data.users;
+        if (Array.isArray(data.activities)) window.state.activities = data.activities;
         if (window.publicSurveyId) {
           if (!window.publicSurveySubmitted && typeof window.renderPublicSurveyPage === 'function') {
             window.renderPublicSurveyPage(window.publicSurveyId);
@@ -505,7 +505,7 @@
       { id: 'matrix', label: 'Matrix Question', icon: 'fa-table-cells' },
     ];
 
-    // ==================== INITIAL APPLICATION STATE ====================
+    // ==================== INITIAL APPLICATION STATE (CLEAN — ZERO DEMO DATA) ====================
     window.state = {
       activeTab: 'dashboard',
       sidebarCollapsed: false,
@@ -513,97 +513,20 @@
       language: 'en',
       watermarkEnabled: false,
       allowEditResponses: false,
-      currentUser: { name: 'Aarav Reddy', email: 'aarav.reddy@aurasurvey.io', role: 'Admin' },
-      activeBuilderSurveyId: 'srv-1',
-      analyticsSurveyId: 'srv-1',
+      currentUser: { name: 'Admin', email: 'admin@sni.org.in', role: 'Admin' },
+      activeBuilderSurveyId: null,
+      analyticsSurveyId: null,
       shareSurveyId: null,
       runnerSurveyId: null,
       runnerIsPreview: false,
       responseFilterSurvey: 'all',
       responseSearch: '',
       charts: {},
-      activities: [
-        { text: 'New response submitted to Q4 Customer Satisfaction Survey', time: '2 mins ago', icon: 'fa-inbox', color: 'text-emerald-500' },
-        { text: 'AI Summary generated for Employee Pulse Check 2026', time: '24 mins ago', icon: 'fa-sparkles', color: 'text-gold-500' },
-        { text: 'Survey "Annual Tech Summit Feedback" published publicly', time: '2 hours ago', icon: 'fa-globe', color: 'text-brand-600' },
-        { text: 'Dr. Priya Sharma updated RBAC permissions for Managers', time: '5 hours ago', icon: 'fa-shield-halved', color: 'text-purple-500' },
-      ],
-      surveys: [
-        {
-          id: 'srv-1',
-          title: 'Q4 Customer Satisfaction Survey',
-          description: 'Help us measure service excellence, support quality, and product satisfaction.',
-          category: 'Feedback',
-          status: 'Active',
-          isPublic: true,
-          anonymous: false,
-          language: 'en',
-          startDate: '2026-12-01',
-          closeDate: '2027-01-31',
-          updatedAt: '2026-12-26',
-          questions: [
-            { id: 'q1', section: 'General Experience', type: 'star_rating', title: 'How satisfied are you with our platform overall?', required: true, options: [], logic: '' },
-            { id: 'q2', section: 'General Experience', type: 'multiple_choice', title: 'Which feature do you use most frequently?', required: true, options: ['Survey Builder', 'Analytics Dashboard', 'AI Generator', 'Export & Reports'], logic: '' },
-            { id: 'q3', section: 'Support & Speed', type: 'yes_no', title: 'Was your last support query resolved on first contact?', required: true, options: ['Yes', 'No'], logic: '' },
-            { id: 'q4', section: 'Support & Speed', type: 'rating_scale', title: 'How likely are you to recommend AuraSurvey Pro (1-10)?', required: false, options: [], logic: '' },
-            { id: 'q5', section: 'Suggestions', type: 'long_text', title: 'What one improvement would make the biggest difference?', required: false, options: [], logic: '' },
-          ]
-        },
-        {
-          id: 'srv-2',
-          title: 'Employee Pulse Check 2026',
-          description: 'Quarterly anonymous well-being, hybrid work, and leadership alignment check.',
-          category: 'HR & Pulse',
-          status: 'Active',
-          isPublic: true,
-          anonymous: true,
-          language: 'en',
-          startDate: '2026-12-10',
-          closeDate: '2027-01-15',
-          updatedAt: '2026-12-24',
-          questions: [
-            { id: 'q21', section: 'Workplace', type: 'linear_scale', title: 'How supported do you feel by your team lead?', required: true, options: [], logic: '' },
-            { id: 'q22', section: 'Workplace', type: 'checkboxes', title: 'Which hybrid benefits matter most to you?', required: false, options: ['Flexible Hours', 'Home Office Stipend', 'Wellness Days', 'Learning Budget'], logic: '' },
-            { id: 'q23', section: 'Feedback', type: 'short_text', title: 'Describe our team culture in three words.', required: false, options: [], logic: '' },
-          ]
-        },
-        {
-          id: 'srv-3',
-          title: 'Global AI Summit Registration',
-          description: 'Reserve your seat and select preferred keynote workshops.',
-          category: 'Events',
-          status: 'Completed',
-          isPublic: false,
-          anonymous: false,
-          language: 'en',
-          startDate: '2026-10-01',
-          closeDate: '2026-11-30',
-          updatedAt: '2026-11-30',
-          questions: [
-            { id: 'q31', section: 'Attendee Info', type: 'email', title: 'Work Email Address', required: true, options: [], logic: '' },
-            { id: 'q32', section: 'Attendee Info', type: 'dropdown', title: 'Preferred Workshop Track', required: true, options: ['Generative AI', 'Data Analytics', 'Enterprise Security'], logic: '' },
-            { id: 'q33', section: 'Attendee Info', type: 'date', title: 'Arrival Date', required: false, options: [], logic: '' },
-          ]
-        }
-      ],
-      responses: [
-        { id: 'res-1', surveyId: 'srv-1', respondentName: 'Ananya Nair', date: '2026-12-22', answers: { q1: '5', q2: 'Analytics Dashboard', q3: 'Yes', q4: '9', q5: 'Love the real-time charts and Excel exports!' } },
-        { id: 'res-2', surveyId: 'srv-1', respondentName: 'Karthik Rao', date: '2026-12-23', answers: { q1: '4', q2: 'Survey Builder', q3: 'Yes', q4: '8', q5: 'Add more Telugu font options for certificates.' } },
-        { id: 'res-3', surveyId: 'srv-1', respondentName: 'Meera Iyer', date: '2026-12-24', answers: { q1: '5', q2: 'AI Generator', q3: 'Yes', q4: '10', q5: 'AI question improver saved us hours!' } },
-        { id: 'res-4', surveyId: 'srv-1', respondentName: 'Anonymous', date: '2026-12-25', answers: { q1: '4', q2: 'Export & Reports', q3: 'No', q4: '7', q5: 'Faster dark mode PDF printing would be great.' } },
-        { id: 'res-5', surveyId: 'srv-2', respondentName: 'Anonymous', date: '2026-12-25', answers: { q21: '5', q22: 'Flexible Hours, Wellness Days', q23: 'Collaborative, Agile, Supportive' } },
-        { id: 'res-6', surveyId: 'srv-2', respondentName: 'Anonymous', date: '2026-12-26', answers: { q21: '4', q22: 'Flexible Hours, Learning Budget', q23: 'Innovative, Open, Fast' } },
-      ],
-      polls: [
-        { id: 'poll-1', question: 'Which work model boosts your productivity most in 2027?', anonymous: true, options: [{ label: 'Hybrid (3 days office)', votes: 48 }, { label: 'Fully Remote', votes: 39 }, { label: 'On-site Full Time', votes: 13 }] },
-        { id: 'poll-2', question: 'Most anticipated feature for our Q1 release?', anonymous: true, options: [{ label: 'AI Voice-to-Survey', votes: 31 }, { label: 'Automated Slack Alerts', votes: 24 }, { label: 'Custom Branded Certificates', votes: 45 }] }
-      ],
-      users: [
-        { id: 'u-1', name: 'Aarav Reddy', email: 'aarav.reddy@aurasurvey.io', role: 'Admin', perms: { create: true, edit: true, view: true, del: true, export: true } },
-        { id: 'u-2', name: 'Dr. Priya Sharma', email: 'priya.sharma@aurasurvey.io', role: 'Survey Creator', perms: { create: true, edit: true, view: true, del: false, export: true } },
-        { id: 'u-3', name: 'Rohan Kulkarni', email: 'rohan.k@aurasurvey.io', role: 'Manager', perms: { create: false, edit: true, view: true, del: false, export: true } },
-        { id: 'u-4', name: 'Sneha Menon', email: 'sneha.m@aurasurvey.io', role: 'Respondent', perms: { create: false, edit: false, view: false, del: false, export: false } },
-      ],
+      activities: [],
+      surveys: [],
+      responses: [],
+      polls: [],
+      users: [],
       templates: [
         { name: 'Customer Feedback', desc: 'CSAT, NPS, and support resolution checklist.', category: 'Feedback', icon: 'fa-face-smile', count: 5 },
         { name: 'Employee Pulse Check', desc: 'Anonymous quarterly team morale & hybrid survey.', category: 'HR & Pulse', icon: 'fa-heart-pulse', count: 4 },
@@ -859,7 +782,7 @@
             <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
               <h3 class="font-bold text-brand-900 dark:text-white mb-4">Recent Activity</h3>
               <div class="space-y-3.5">
-                ${state.activities.slice(0, 6).map(a => `
+                ${state.activities.length === 0 ? `<p class="text-xs text-slate-400 py-8 text-center">No activity yet. Create your first survey to get started!</p>` : state.activities.slice(0, 6).map(a => `
                   <div class="flex items-start gap-3">
                     <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 ${a.color}">
                       <i class="fa-solid ${a.icon} text-xs"></i>
@@ -894,13 +817,16 @@
 
       const ctx = document.getElementById('dash-mini-chart');
       const isDark = document.documentElement.classList.contains('dark');
+      const byDate = {};
+      state.responses.forEach(r => { const d = r.date || 'Today'; byDate[d] = (byDate[d] || 0) + 1; });
+      const dLabels = Object.keys(byDate).sort();
       state.charts.dash = new Chart(ctx, {
         type: 'line',
         data: {
-          labels: ['Dec 20', 'Dec 21', 'Dec 22', 'Dec 23', 'Dec 24', 'Dec 25', 'Dec 26'],
+          labels: dLabels.length ? dLabels : ['No responses yet'],
           datasets: [{
             label: 'Responses',
-            data: [12, 19, 15, 28, 34, 29, 41],
+            data: dLabels.length ? dLabels.map(d => byDate[d]) : [0],
             borderColor: '#d4af37',
             backgroundColor: 'rgba(29, 78, 216, 0.14)',
             fill: true,
@@ -950,7 +876,19 @@
 
     function renderBuilder(el) {
       const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId) || state.surveys[0];
-      if (!survey) return;
+      if (!survey) {
+        el.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-10 border border-dashed border-slate-300 dark:border-slate-700 text-center max-w-lg mx-auto mt-10 fade-in">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-50 dark:bg-brand-900/40 text-brand-800 dark:text-gold-400 flex items-center justify-center text-2xl mb-4"><i class="fa-solid fa-file-circle-plus"></i></div>
+            <h3 class="font-bold text-lg text-brand-900 dark:text-white">No Surveys Yet</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-5">Create your first blank survey to start adding questions.</p>
+            <button onclick="createNewSurvey()" class="bg-brand-800 hover:bg-brand-900 text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow">
+              <i class="fa-solid fa-plus text-gold-400 mr-1.5"></i>Create First Survey
+            </button>
+          </div>
+        `;
+        return;
+      }
       state.activeBuilderSurveyId = survey.id;
       const t = I18N[state.language] || I18N.en;
 
@@ -1166,6 +1104,7 @@
         <div class="space-y-6 fade-in">
           <div>
             <h3 class="font-bold text-lg text-brand-900 dark:text-white mb-3">Your Surveys</h3>
+            ${state.surveys.length === 0 ? `<div class="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">No surveys created yet. Click <strong>New Survey</strong> above or pick a template below.</div>` : `
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               ${state.surveys.map(s => {
                 const count = state.responses.filter(r => r.surveyId === s.id).length;
@@ -1191,6 +1130,7 @@
                 `;
               }).join('')}
             </div>
+            `}
           </div>
 
           <div>
@@ -1504,7 +1444,12 @@
     // ==================== 6. ANALYTICS & AI SUMMARY ====================
     function renderAnalytics(el) {
       const survey = state.surveys.find(s => s.id === state.analyticsSurveyId) || state.surveys[0];
-      const resCount = state.responses.filter(r => r.surveyId === survey.id).length;
+      if (!survey) {
+        el.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-10 border border-slate-200 dark:border-slate-800 text-center text-sm text-slate-500">No surveys created yet. Create a survey and collect responses to view live analytics.</div>`;
+        return;
+      }
+      const resList = state.responses.filter(r => r.surveyId === survey.id);
+      const resCount = resList.length;
 
       el.innerHTML = `
         <div class="space-y-6 fade-in">
@@ -1535,23 +1480,40 @@
         </div>
       `;
 
+      const qLabels = survey.questions.map((q, i) => `Q${i + 1}`);
+      const qCounts = survey.questions.map(q => resList.filter(r => r.answers && r.answers[q.id]).length);
       state.charts.bar = new Chart(document.getElementById('analytics-bar'), {
         type: 'bar',
         data: {
-          labels: ['Survey Builder', 'Analytics', 'AI Generator', 'Export'],
-          datasets: [{ label: 'Votes', data: [24, 38, 31, 19], backgroundColor: ['#1e3a8a', '#2563eb', '#d4af37', '#64748b'], borderRadius: 8 }]
+          labels: qLabels.length ? qLabels : ['No Questions'],
+          datasets: [{ label: 'Answered', data: qCounts.length ? qCounts : [0], backgroundColor: '#1e3a8a', borderRadius: 8 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
       });
 
+      const anonCount = resList.filter(r => r.respondentName === 'Anonymous').length;
+      const namedCount = resCount - anonCount;
       state.charts.pie = new Chart(document.getElementById('analytics-pie'), {
         type: 'doughnut',
         data: {
-          labels: ['Promoters (9-10)', 'Passives (7-8)', 'Detractors (1-6)'],
-          datasets: [{ data: [64, 26, 10], backgroundColor: ['#1e40af', '#d4af37', '#94a3b8'], borderWidth: 0 }]
+          labels: resCount ? ['Identified', 'Anonymous'] : ['No Responses Yet'],
+          datasets: [{ data: resCount ? [namedCount, anonCount] : [1], backgroundColor: resCount ? ['#1e40af', '#d4af37'] : ['#e2e8f0'], borderWidth: 0 }]
         },
         options: { responsive: true, maintainAspectRatio: false }
       });
+    }
+
+    function createNewPoll() {
+      const q = prompt('Enter your Live Poll question:');
+      if (!q || !q.trim()) return;
+      const optsRaw = prompt('Enter options (comma-separated):', 'Yes, No, Maybe');
+      if (!optsRaw || !optsRaw.trim()) return;
+      const options = optsRaw.split(',').map(s => s.trim()).filter(Boolean).map(label => ({ label, votes: 0 }));
+      if (options.length < 2) return showToast('Enter at least 2 options', 'warning');
+      state.polls.unshift({ id: 'poll-' + Date.now(), question: q.trim(), anonymous: true, options });
+      persistCloud();
+      showToast('Live Poll created!', 'success');
+      renderActiveTab();
     }
 
     // ==================== 7. LIVE POLLS & MARKETPLACE ====================
@@ -1560,7 +1522,11 @@
       el.innerHTML = `
         <div class="space-y-6 fade-in">
           <div>
-            <h3 class="font-bold text-lg text-brand-900 dark:text-white mb-3"><i class="fa-solid fa-bolt text-gold-500 mr-2"></i>Live Anonymous Polls</h3>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-lg text-brand-900 dark:text-white"><i class="fa-solid fa-bolt text-gold-500 mr-2"></i>Live Anonymous Polls</h3>
+              <button onclick="createNewPoll()" class="bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold px-3.5 py-2 rounded-xl"><i class="fa-solid fa-plus text-gold-400 mr-1"></i>New Poll</button>
+            </div>
+            ${state.polls.length === 0 ? `<div class="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">No live polls yet. Click "New Poll" to create one.</div>` : `
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
               ${state.polls.map(poll => {
                 const total = poll.options.reduce((a, b) => a + b.votes, 0) || 1;
@@ -1568,12 +1534,12 @@
                   <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
                     <div class="flex items-center justify-between">
                       <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Live • Anonymous</span>
-                      <span class="text-xs text-slate-400">${total} votes</span>
+                      <span class="text-xs text-slate-400">${poll.options.reduce((a, b) => a + b.votes, 0)} votes</span>
                     </div>
                     <h4 class="font-bold text-brand-900 dark:text-white">${poll.question}</h4>
                     <div class="space-y-2.5">
                       ${poll.options.map((opt, oi) => {
-                        const pct = Math.round((opt.votes / total) * 100);
+                        const pct = poll.options.reduce((a, b) => a + b.votes, 0) ? Math.round((opt.votes / total) * 100) : 0;
                         return `
                           <button onclick="votePoll('${poll.id}', ${oi})" class="w-full text-left group">
                             <div class="flex justify-between text-xs font-semibold mb-1">
@@ -1591,6 +1557,7 @@
                 `;
               }).join('')}
             </div>
+            `}
           </div>
 
           <div>
@@ -1744,9 +1711,30 @@
                 <option value="ta" ${state.language==='ta'?'selected':''}>Tamil (தமிழ்)</option>
               </select>
             </div>
+            <div class="flex items-center justify-between py-3 border-t border-slate-100 dark:border-slate-800">
+              <div>
+                <div class="text-sm font-semibold text-rose-600">Reset All Workspace &amp; Cloud Data</div>
+                <div class="text-xs text-slate-500">Clears all surveys, responses, polls, and activity from Firebase</div>
+              </div>
+              <button onclick="clearAllCloudData()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-xl">Clear All</button>
+            </div>
           </div>
         </div>
       `;
+    }
+
+    function clearAllCloudData() {
+      if (!confirm('Clear all surveys, responses, polls, and activity from Firebase?')) return;
+      state.surveys = [];
+      state.responses = [];
+      state.polls = [];
+      state.users = [];
+      state.activities = [];
+      state.activeBuilderSurveyId = null;
+      state.analyticsSurveyId = null;
+      persistCloud();
+      showToast('All data cleared & synced to Firebase!', 'success');
+      switchTab('dashboard');
     }
 
     // ==================== STANDALONE PUBLIC SURVEY VIEW (?survey=<id>) ====================
