@@ -14,6 +14,23 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SNI Survey" />
 
+  <!-- Rich Link Embed Previews (WhatsApp, Telegram, Facebook, iMessage, Twitter/X) -->
+  <meta name="description" content="SNI Survey Pro — Create Surveys, Live Polls, Instant Analytics & Certificates." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SNI Survey Pro" />
+  <meta property="og:title" content="SNI Survey Pro — Official Survey & Live Poll Portal" />
+  <meta property="og:description" content="Tap to participate in the survey, cast your live vote, or view shared results on SNI Survey Pro." />
+  <meta property="og:url" content="https://s.sni.org.in/" />
+  <meta property="og:image" content="https://s.sni.org.in/og-preview.png" />
+  <meta property="og:image:secure_url" content="https://s.sni.org.in/og-preview.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="SNI Survey Pro — Official Survey & Live Poll Portal" />
+  <meta name="twitter:description" content="Tap to participate in the survey, cast your live vote, or view shared results on SNI Survey Pro." />
+  <meta name="twitter:image" content="https://s.sni.org.in/og-preview.png" />
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -368,9 +385,14 @@
           <button onclick="copyResultViewLink()" class="bg-brand-700 hover:bg-brand-800 text-white px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap">Copy Result</button>
         </div>
       </div>
-      <button id="share-modal-open-btn" onclick="openSharedItemRunner()" class="w-full bg-gold-500 hover:bg-gold-600 text-brand-950 font-semibold py-2.5 rounded-xl text-sm transition">
-        <i class="fa-solid fa-play mr-1.5"></i>Open Survey Runner
-      </button>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="shareFormattedLinkWhatsApp()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          <i class="fa-brands fa-whatsapp mr-1.5"></i>WhatsApp Share
+        </button>
+        <button id="share-modal-open-btn" onclick="openSharedItemRunner()" class="bg-gold-500 hover:bg-gold-600 text-brand-950 font-semibold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          <i class="fa-solid fa-play mr-1.5"></i>Open Survey Runner
+        </button>
+      </div>
     </div>
   </div>
 
@@ -462,11 +484,16 @@
         <button onclick="closeModal('response-detail-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="response-detail-body" class="p-5 overflow-y-auto space-y-3 text-sm"></div>
-      <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
-        <button id="btn-gen-cert-from-modal" class="bg-gold-500 hover:bg-gold-600 text-brand-950 font-semibold px-4 py-2 rounded-xl text-xs">
-          <i class="fa-solid fa-award mr-1.5"></i>Generate Certificate
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <button id="btn-del-resp-from-modal" class="bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-600 border border-rose-200 dark:border-rose-800 font-semibold px-3.5 py-2 rounded-xl text-xs transition">
+          <i class="fa-solid fa-trash mr-1.5"></i>Delete
         </button>
-        <button onclick="closeModal('response-detail-modal')" class="bg-slate-100 dark:bg-slate-800 px-4 py-2 rounded-xl text-xs font-semibold">Close</button>
+        <div class="flex items-center gap-2">
+          <button id="btn-gen-cert-from-modal" class="bg-gold-500 hover:bg-gold-600 text-brand-950 font-semibold px-4 py-2 rounded-xl text-xs">
+            <i class="fa-solid fa-award mr-1.5"></i>Generate Certificate
+          </button>
+          <button onclick="closeModal('response-detail-modal')" class="bg-slate-100 dark:bg-slate-800 px-4 py-2 rounded-xl text-xs font-semibold">Close</button>
+        </div>
       </div>
     </div>
   </div>
@@ -633,6 +660,7 @@
           await setDoc(stateDocRef, {
             surveys: window.state.surveys,
             responses: window.state.responses,
+            trashResponses: window.state.trashResponses || [],
             polls: window.state.polls,
             users: window.state.users,
             activities: window.state.activities,
@@ -674,6 +702,7 @@
         isRemoteApply = true;
         if (Array.isArray(data.surveys)) window.state.surveys = data.surveys;
         if (Array.isArray(data.responses)) window.state.responses = data.responses;
+        if (Array.isArray(data.trashResponses)) window.state.trashResponses = data.trashResponses;
         if (Array.isArray(data.polls)) window.state.polls = data.polls;
         if (Array.isArray(data.users)) window.state.users = data.users;
         if (Array.isArray(data.activities)) window.state.activities = data.activities;
@@ -774,6 +803,8 @@
       activities: [],
       surveys: [],
       responses: [],
+      trashResponses: [],
+      responseViewMode: 'active',
       polls: [],
       users: [],
       userSharedResults: {},
@@ -1940,6 +1971,14 @@
       showToast('Result View Link copied! Share with users.', 'success');
     }
 
+    function shareFormattedLinkWhatsApp() {
+      const title = document.getElementById('share-survey-title')?.textContent || 'SNI Survey';
+      const link = document.getElementById('share-link-input')?.value || window.location.href;
+      const emoji = state.shareMode === 'poll' ? '📊' : '📋';
+      const text = `${emoji} *${title}*\nPlease tap the link below to participate:\n${link}\n\n— *SNI Survey Pro*`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
     function openSurveyRunner(surveyId, isPreview = false) {
       const s = state.surveys.find(i => i.id === surveyId);
       if (!s) return;
@@ -2066,15 +2105,96 @@
       return r?.date || '';
     }
 
+    const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+    function purgeExpiredTrash() {
+      if (!Array.isArray(state.trashResponses)) state.trashResponses = [];
+      const now = Date.now();
+      const before = state.trashResponses.length;
+      state.trashResponses = state.trashResponses.filter(item => !item.deletedAt || (now - item.deletedAt) < TRASH_RETENTION_MS);
+      if (state.trashResponses.length !== before) persistCloud();
+    }
+
+    function moveResponseToTrash(resId) {
+      const idx = state.responses.findIndex(r => r.id === resId);
+      if (idx === -1) return;
+      const r = state.responses[idx];
+      if (!confirm(`Confirm delete?\n\nMove response by "${r.respondentName || 'Anonymous'}" to Trash? (You can restore it within 30 days.)`)) return;
+      state.responses.splice(idx, 1);
+      state.trashResponses = Array.isArray(state.trashResponses) ? state.trashResponses : [];
+      state.trashResponses.unshift({ ...r, deletedAt: Date.now() });
+      logActivity(`Moved response by ${r.respondentName || 'Anonymous'} to Trash`, 'fa-trash', 'text-rose-500');
+      persistCloud();
+      closeModal('response-detail-modal');
+      showToast('Moved to Trash (can be restored for 30 days)', 'warning');
+      renderActiveTab();
+    }
+
+    function restoreResponseFromTrash(resId) {
+      state.trashResponses = Array.isArray(state.trashResponses) ? state.trashResponses : [];
+      const idx = state.trashResponses.findIndex(r => r.id === resId);
+      if (idx === -1) return;
+      const item = { ...state.trashResponses[idx] };
+      delete item.deletedAt;
+      state.trashResponses.splice(idx, 1);
+      state.responses.unshift(item);
+      logActivity(`Restored response by ${item.respondentName || 'Anonymous'} from Trash`, 'fa-rotate-left', 'text-emerald-500');
+      persistCloud();
+      showToast('Response restored successfully!', 'success');
+      renderActiveTab();
+    }
+
+    function permanentlyDeleteResponse(resId) {
+      state.trashResponses = Array.isArray(state.trashResponses) ? state.trashResponses : [];
+      const item = state.trashResponses.find(r => r.id === resId);
+      if (!item) return;
+      if (!confirm(`Permanently delete response by "${item.respondentName || 'Anonymous'}"?\n\nThis action CANNOT be undone.`)) return;
+      state.trashResponses = state.trashResponses.filter(r => r.id !== resId);
+      persistCloud();
+      showToast('Response permanently deleted', 'error');
+      renderActiveTab();
+    }
+
+    function emptyTrashBin() {
+      state.trashResponses = Array.isArray(state.trashResponses) ? state.trashResponses : [];
+      if (!state.trashResponses.length) return;
+      if (!confirm(`Permanently delete all ${state.trashResponses.length} responses in Trash?\n\nThis CANNOT be undone.`)) return;
+      state.trashResponses = [];
+      persistCloud();
+      showToast('Trash bin emptied permanently', 'error');
+      renderActiveTab();
+    }
+
     function renderResponses(el) {
-      const filtered = state.responses.filter(r => {
+      purgeExpiredTrash();
+      const trashList = Array.isArray(state.trashResponses) ? state.trashResponses : [];
+      const isTrash = state.responseViewMode === 'trash';
+      const source = isTrash ? trashList : state.responses;
+      const filtered = source.filter(r => {
         const matchSurvey = state.responseFilterSurvey === 'all' || r.surveyId === state.responseFilterSurvey;
         const matchSearch = !state.responseSearch || JSON.stringify(r).toLowerCase().includes(state.responseSearch.toLowerCase());
         return matchSurvey && matchSearch;
       });
 
       el.innerHTML = `
-        <div class="space-y-5 fade-in">
+        <div class="space-y-4 fade-in">
+          <!-- Active vs Trash Tabs -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button onclick="state.responseViewMode='active'; renderActiveTab();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${!isTrash ? 'bg-brand-900 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'}">
+                <i class="fa-solid fa-inbox text-gold-400 mr-1.5"></i>Active Responses (${state.responses.length})
+              </button>
+              <button onclick="state.responseViewMode='trash'; renderActiveTab();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${isTrash ? 'bg-rose-600 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-rose-600'}">
+                <i class="fa-solid fa-trash-can mr-1.5"></i>Trash • 30-Day Bin (${trashList.length})
+              </button>
+            </div>
+            ${isTrash && trashList.length ? `
+              <button onclick="emptyTrashBin()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition">
+                <i class="fa-solid fa-fire mr-1"></i>Empty Trash Permanently
+              </button>
+            ` : ''}
+          </div>
+
           <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
               <input type="text" placeholder="Search responses..." value="${state.responseSearch}" oninput="state.responseSearch=this.value; renderActiveTab();" class="text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500" />
@@ -2082,25 +2202,30 @@
                 <option value="all">All Surveys</option>
                 ${state.surveys.map(s => `<option value="${s.id}" ${state.responseFilterSurvey === s.id ? 'selected' : ''}>${s.title}</option>`).join('')}
               </select>
-              <label class="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer">
-                <input type="checkbox" ${state.allowEditResponses ? 'checked' : ''} onchange="state.allowEditResponses=this.checked; showToast('Edit response permissions updated','info');" class="accent-gold-500" />
-                Allow Edit
-              </label>
+              ${!isTrash ? `
+                <label class="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer">
+                  <input type="checkbox" ${state.allowEditResponses ? 'checked' : ''} onchange="state.allowEditResponses=this.checked; showToast('Edit response permissions updated','info');" class="accent-gold-500" />
+                  Allow Edit
+                </label>
+              ` : ''}
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button onclick="exportCSV()" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold px-3 py-2 rounded-xl"><i class="fa-solid fa-file-csv mr-1 text-emerald-600"></i>CSV</button>
-              <button onclick="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-xl"><i class="fa-solid fa-file-excel mr-1"></i>Excel (.xlsx)</button>
-              <button onclick="printPDFReport()" class="bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold px-3 py-2 rounded-xl"><i class="fa-solid fa-file-pdf mr-1 text-gold-400"></i>PDF Report</button>
-            </div>
+            ${!isTrash ? `
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="exportCSV()" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold px-3 py-2 rounded-xl"><i class="fa-solid fa-file-csv mr-1 text-emerald-600"></i>CSV</button>
+                <button onclick="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-xl"><i class="fa-solid fa-file-excel mr-1"></i>Excel (.xlsx)</button>
+                <button onclick="printPDFReport()" class="bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold px-3 py-2 rounded-xl"><i class="fa-solid fa-file-pdf mr-1 text-gold-400"></i>PDF Report</button>
+              </div>
+            ` : `<span class="text-xs text-slate-500"><i class="fa-solid fa-clock-rotate-left text-rose-500 mr-1"></i>Deleted responses auto-delete after 30 days.</span>`}
           </div>
 
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+            ${filtered.length === 0 ? `<div class="p-10 text-center text-xs text-slate-400">${isTrash ? 'Trash bin is empty.' : 'No responses found.'}</div>` : `
             <table class="w-full text-left text-sm">
               <thead class="bg-slate-50 dark:bg-slate-950 text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th class="px-4 py-3">Respondent</th>
                   <th class="px-4 py-3">Survey</th>
-                  <th class="px-4 py-3">Date &amp; Time</th>
+                  <th class="px-4 py-3">${isTrash ? 'Auto-Delete In' : 'Date &amp; Time'}</th>
                   <th class="px-4 py-3">Preview</th>
                   <th class="px-4 py-3 text-right">Actions</th>
                 </tr>
@@ -2108,22 +2233,30 @@
               <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                 ${filtered.map(r => {
                   const s = state.surveys.find(i => i.id === r.surveyId);
-                  const preview = Object.values(r.answers)[0] || '—';
+                  const preview = Object.values(r.answers || {})[0] || '—';
+                  const daysLeft = r.deletedAt ? Math.max(1, Math.ceil((TRASH_RETENTION_MS - (Date.now() - r.deletedAt)) / (24 * 60 * 60 * 1000))) : 30;
                   return `
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                       <td class="px-4 py-3 font-semibold text-brand-900 dark:text-white">${r.respondentName}</td>
                       <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">${s?.title || r.surveyId}</td>
-                      <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${getDisplayTimestamp(r)}</td>
+                      <td class="px-4 py-3 text-xs ${isTrash ? 'text-rose-600 font-bold' : 'text-slate-500'} whitespace-nowrap">${isTrash ? `${daysLeft} days left` : getDisplayTimestamp(r)}</td>
                       <td class="px-4 py-3 text-xs text-slate-500 truncate max-w-[200px]">${preview}</td>
                       <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                        <button onclick="viewResponseDetail('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-gold-300 text-xs font-semibold hover:bg-brand-100">View</button>
-                        <button onclick="printCertificate('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-gold-50 dark:bg-gold-900/30 text-gold-700 dark:text-gold-300 text-xs font-semibold hover:bg-gold-100" title="Certificate"><i class="fa-solid fa-award"></i></button>
+                        ${isTrash ? `
+                          <button onclick="restoreResponseFromTrash('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100"><i class="fa-solid fa-rotate-left mr-1"></i>Restore</button>
+                          <button onclick="permanentlyDeleteResponse('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-xs font-bold hover:bg-rose-100"><i class="fa-solid fa-trash mr-1"></i>Delete Forever</button>
+                        ` : `
+                          <button onclick="viewResponseDetail('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-gold-300 text-xs font-semibold hover:bg-brand-100">View</button>
+                          <button onclick="printCertificate('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-gold-50 dark:bg-gold-900/30 text-gold-700 dark:text-gold-300 text-xs font-semibold hover:bg-gold-100" title="Certificate"><i class="fa-solid fa-award"></i></button>
+                          <button onclick="moveResponseToTrash('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-xs font-semibold hover:bg-rose-100" title="Move to Trash"><i class="fa-solid fa-trash"></i></button>
+                        `}
                       </td>
                     </tr>
                   `;
                 }).join('')}
               </tbody>
             </table>
+            `}
           </div>
         </div>
       `;
@@ -2144,6 +2277,8 @@
         }).join('')}
       `;
       document.getElementById('btn-gen-cert-from-modal').onclick = () => { closeModal('response-detail-modal'); printCertificate(resId); };
+      const delBtn = document.getElementById('btn-del-resp-from-modal');
+      if (delBtn) delBtn.onclick = () => moveResponseToTrash(resId);
       openModal('response-detail-modal');
     }
 
@@ -2788,7 +2923,8 @@
                         <td class="px-4 py-3 text-slate-500 max-w-xs truncate">${Object.values(r.answers || {}).join(' • ')}</td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                           <button onclick="viewResponseDetail('${r.id}')" class="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-gold-300 font-semibold mr-1">View</button>
-                          <button onclick="printCertificate('${r.id}')" class="px-2.5 py-1 rounded-lg bg-gold-50 dark:bg-gold-900/30 text-gold-700 dark:text-gold-300 font-semibold"><i class="fa-solid fa-award"></i></button>
+                          <button onclick="printCertificate('${r.id}')" class="px-2.5 py-1 rounded-lg bg-gold-50 dark:bg-gold-900/30 text-gold-700 dark:text-gold-300 font-semibold mr-1"><i class="fa-solid fa-award"></i></button>
+                          <button onclick="moveResponseToTrash('${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 font-semibold" title="Delete to Trash"><i class="fa-solid fa-trash"></i></button>
                         </td>
                       </tr>
                     `).join('')}
