@@ -460,8 +460,11 @@ function renderHome() {
             Launch Pulse Check-ins, Live Polls, Anonymous 360° Feedback, Auto-Scored Quizzes, Visiting Logs, or Upvotable Suggestion Boxes in minutes — all powered by one unified engine.
           </p>
           <div style="margin-top:1.1rem;display:flex;gap:0.65rem;flex-wrap:wrap;">
-            <a href="#/create" class="btn btn-primary" style="background:#fff;color:#312e81;">
-              <i data-lucide="plus"></i> Create New Survey
+            <button class="btn btn-primary" data-start-tpl="blank" style="background:#fff;color:#312e81;">
+              <i data-lucide="file-plus-2"></i> Start from Blank
+            </button>
+            <a href="#/create" class="btn btn-secondary" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#fff;">
+              <i data-lucide="layout-grid"></i> Browse 15 Templates
             </a>
           </div>
         </div>
@@ -492,7 +495,7 @@ function renderHome() {
 
     <div class="cat-tabs">
       <button class="cat-tab ${state.hubTemplateCat === 'all' ? 'active' : ''}" data-hub-cat="all">
-        <i data-lucide="layout-grid"></i> All (15)
+        <i data-lucide="layout-grid"></i> All (${Object.keys(TEMPLATES).length})
       </button>
       ${SURVEY_CATEGORIES.map((c) => `
         <button class="cat-tab ${state.hubTemplateCat === c.id ? 'active' : ''}" data-hub-cat="${c.id}" style="--cat-color:${c.color}">
@@ -727,10 +730,27 @@ function renderTemplateCatalogPage() {
     <div class="builder-header">
       <div>
         <h1 class="section-title" style="font-size:1.6rem;">+ Create New Survey</h1>
-        <p class="section-sub">Choose from 4 categories &amp; 15 ready-made templates. Every setting can be toggled ON/OFF in the builder.</p>
+        <p class="section-sub">Start with a clean Blank canvas or pick from 4 categories &amp; 15 ready-made templates.</p>
       </div>
       <a href="#/" class="btn btn-secondary"><i data-lucide="arrow-left"></i> Back to Hub</a>
     </div>
+
+    <section class="cat-block">
+      <div class="type-grid" style="margin-bottom:0;grid-template-columns:1fr;">
+        <button class="type-card" data-start-tpl="blank" style="--card-accent:#6366f1;flex-direction:row;align-items:center;justify-content:space-between;padding:1.35rem 1.5rem;background:linear-gradient(90deg, color-mix(in srgb, #6366f1 10%, var(--surface)), color-mix(in srgb, #ec4899 8%, var(--surface)));border:1.5px dashed #6366f1;">
+          <div style="display:flex;align-items:center;gap:1rem;">
+            <div class="type-icon" style="width:48px;height:48px;background:linear-gradient(135deg,#4f46e5,#ec4899);color:#fff;">
+              <i data-lucide="file-plus-2"></i>
+            </div>
+            <div>
+              <div class="type-name" style="font-size:1.08rem;">Start from Blank Canvas</div>
+              <div class="type-desc">Build your own survey, poll, or form from zero using all 36 colorful field types &amp; engine toggles.</div>
+            </div>
+          </div>
+          <span class="btn btn-primary btn-sm" style="pointer-events:none;">Create Blank <i data-lucide="arrow-right"></i></span>
+        </button>
+      </div>
+    </section>
 
     ${SURVEY_CATEGORIES.map((cat) => {
       const items = Object.values(TEMPLATES).filter((t) => t.category === cat.id);
@@ -841,7 +861,13 @@ function renderBuilder() {
         </div>
 
         <div class="question-list">
-          ${draft.questions.map((q, idx) => renderBuilderQuestionCard(q, idx, draft)).join('')}
+          ${draft.questions.length === 0 ? `
+            <div class="empty-state" style="padding:2rem 1.25rem;">
+              <div class="empty-icon"><i data-lucide="sparkles"></i></div>
+              <h3>Blank Canvas Ready</h3>
+              <p class="muted-text small">Enter a title above, then click any of the 36 colorful field types below to add your first question!</p>
+            </div>
+          ` : draft.questions.map((q, idx) => renderBuilderQuestionCard(q, idx, draft)).join('')}
         </div>
 
         <div class="add-q-bar">

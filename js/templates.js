@@ -140,6 +140,20 @@ export const EMOJI_OPTIONS = [
 ];
 
 export const TEMPLATES = {
+  // 0. BLANK CANVAS
+  blank: {
+    id: 'blank',
+    category: 'custom',
+    name: 'Start from Blank',
+    shortName: 'Blank Form',
+    icon: 'file-plus-2',
+    color: '#6366f1',
+    tag: '100% Custom Canvas',
+    description: 'Start with a clean empty canvas and pick from 36 colorful field types to build anything from scratch.',
+    defaults: {},
+    questions: []
+  },
+
   // 1. REGULAR TRACKING
   pulse_checkin: {
     id: 'pulse_checkin',
@@ -466,8 +480,8 @@ export function createFormFromTemplate(templateId = 'pulse_checkin') {
     templateId: tpl.id,
     category: tpl.category,
     type: tpl.id,
-    title: tpl.name,
-    description: tpl.description,
+    title: tpl.id === 'blank' ? '' : tpl.name,
+    description: tpl.id === 'blank' ? '' : tpl.description,
     accentColor: tpl.color,
     status: 'live',
     currentCycle,
