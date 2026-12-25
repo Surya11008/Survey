@@ -299,6 +299,14 @@
         <input id="share-link-input" readonly type="text" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-mono" />
         <button onclick="copyShareLink()" class="bg-brand-800 hover:bg-brand-900 text-white px-3.5 py-2 rounded-xl text-xs font-semibold">Copy</button>
       </div>
+      <div class="border-t border-slate-200 dark:border-slate-800 pt-3 mb-4">
+        <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Personalized Member Link (No Name / No Login)</label>
+        <p class="text-[11px] text-slate-400 mt-0.5 mb-2">Enter member's Gmail — hides Name box &amp; auto-records their Gmail on submit:</p>
+        <div class="flex gap-2">
+          <input id="share-member-email" type="text" placeholder="ravi@gmail.com" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs" />
+          <button onclick="copyPersonalizedLink()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap">Copy Link</button>
+        </div>
+      </div>
       <button onclick="openSurveyRunner(state.shareSurveyId); closeModal('share-modal');" class="w-full bg-gold-500 hover:bg-gold-600 text-brand-950 font-semibold py-2.5 rounded-xl text-sm transition">
         <i class="fa-solid fa-play mr-1.5"></i>Open Survey Runner
       </button>
@@ -368,7 +376,7 @@
   <!-- ==================== FIREBASE (sni-org-in) LIVE SYNC ==================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -419,6 +427,14 @@
         }
       }, 250);
     };
+
+    window.signedInGoogleUser = null;
+    onAuthStateChanged(auth, (user) => {
+      window.signedInGoogleUser = user ? { email: user.email || '', name: user.displayName || '' } : null;
+      if (window.publicSurveyId && !window.publicSurveySubmitted && typeof window.renderPublicSurveyPage === 'function') {
+        window.renderPublicSurveyPage(window.publicSurveyId);
+      }
+    });
 
     window.firebaseGoogleSignIn = async function () {
       const res = await signInWithPopup(auth, googleProvider);
@@ -998,6 +1014,10 @@
                     <input type="checkbox" ${survey.isPublic ? 'checked' : ''} onchange="updateSurveyMeta('isPublic', this.checked)" class="rounded accent-brand-600" />
                     <span class="font-medium">Public Marketplace</span>
                   </label>
+                  <label class="flex items-center gap-2 pt-2 cursor-pointer sm:col-span-2">
+                    <input type="checkbox" ${survey.hideName ? 'checked' : ''} onchange="updateSurveyMeta('hideName', this.checked)" class="rounded accent-emerald-600" />
+                    <span class="font-medium">Hide Name Box (Auto-pick ?u= Gmail or Remembered Google Session)</span>
+                  </label>
                 </div>
               </div>
 
@@ -1239,6 +1259,14 @@
       input.select();
       document.execCommand('copy');
       showToast('Unique survey link copied!', 'success');
+    }
+
+    function copyPersonalizedLink() {
+      const email = (document.getElementById('share-member-email')?.value || '').trim();
+      if (!email) return showToast('Enter member Gmail or Name first', 'warning');
+      const link = `${window.location.origin}${window.location.pathname}?survey=${state.shareSurveyId}&u=${encodeURIComponent(email)}`;
+      navigator.clipboard?.writeText(link).catch(() => {});
+      showToast(`Personalized link copied for ${email}!`, 'success');
     }
 
     function openSurveyRunner(surveyId, isPreview = false) {
@@ -1722,8 +1750,16 @@
     }
 
     // ==================== STANDALONE PUBLIC SURVEY VIEW (?survey=<id>) ====================
-    window.publicSurveyId = new URLSearchParams(window.location.search).get('survey');
+    const _urlParams = new URLSearchParams(window.location.search);
+    window.publicSurveyId = _urlParams.get('survey');
+    window.publicTrackedUser = (_urlParams.get('u') || '').trim();
     window.publicSurveySubmitted = false;
+
+    function getAutoCapturedIdentity() {
+      if (window.publicTrackedUser) return window.publicTrackedUser;
+      if (window.signedInGoogleUser?.email) return window.signedInGoogleUser.email;
+      return '';
+    }
 
     window.renderPublicSurveyPage = function renderPublicSurveyPage(surveyId) {
       const shell = document.getElementById('app-shell');
@@ -1748,6 +1784,8 @@
 
       document.title = `${s.title} — AuraSurvey Pro`;
       const t = I18N[s.language || state.language] || I18N.en;
+      const autoIdentity = getAutoCapturedIdentity();
+      const shouldHideName = Boolean(s.anonymous || s.hideName || autoIdentity);
 
       page.innerHTML = `
         <div class="max-w-2xl mx-auto space-y-5 fade-in">
@@ -1768,17 +1806,17 @@
 
           <!-- Respondent Form -->
           <div id="public-runner-body" class="space-y-4">
-            ${!s.anonymous ? `
+            ${!shouldHideName ? `
               <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Your Name <span class="text-rose-500">*</span></label>
                 <input id="public-respondent-name" type="text" placeholder="Enter your full name" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
-            ` : `
+            ` : (s.anonymous ? `
               <div class="text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-4 py-3 rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center gap-2">
                 <i class="fa-solid fa-user-secret text-sm"></i>
                 <span><strong>${t.anonymous}</strong> — Your identity is completely private and not recorded.</span>
               </div>
-            `}
+            ` : '')}
 
             ${s.questions.map((q, idx) => `
               <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
@@ -1806,8 +1844,9 @@
       const s = state.surveys.find(i => i.id === surveyId);
       if (!s) return;
 
+      const autoIdentity = getAutoCapturedIdentity();
       const nameEl = document.getElementById('public-respondent-name');
-      if (!s.anonymous && nameEl && !nameEl.value.trim()) {
+      if (!s.anonymous && !s.hideName && !autoIdentity && nameEl && !nameEl.value.trim()) {
         return showToast('Please enter your name before submitting.', 'warning');
       }
 
@@ -1829,10 +1868,14 @@
         answers[q.id] = val;
       }
 
+      const finalIdentity = s.anonymous
+        ? 'Anonymous'
+        : (autoIdentity || nameEl?.value.trim() || 'Guest Respondent');
+
       const newResp = {
         id: 'res-' + Date.now(),
         surveyId: s.id,
-        respondentName: s.anonymous ? 'Anonymous' : (nameEl?.value.trim() || 'Guest Respondent'),
+        respondentName: finalIdentity,
         date: new Date().toISOString().split('T')[0],
         answers
       };
