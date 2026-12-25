@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SNISurvey Pro — Executive Survey Management Platform</title>
+  <title>SNI Survey Pro — Executive Survey Management Platform</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -117,7 +117,7 @@
             <i class="fa-solid fa-crown"></i>
           </div>
           <div class="sidebar-label truncate">
-            <div class="font-bold text-base tracking-tight leading-none">SNISurvey <span class="text-gold-400">Pro</span></div>
+            <div class="font-bold text-base tracking-tight leading-none">SNI Survey <span class="text-gold-400">Pro</span></div>
             <div class="text-[10px] text-blue-200 uppercase tracking-wider mt-0.5">Executive Suite</div>
           </div>
         </div>
@@ -1415,7 +1415,7 @@
       const printArea = document.getElementById('print-area');
       printArea.innerHTML = `
         <div style="font-family:Inter,sans-serif; padding:24px;">
-          <h1 style="color:#0f2557; margin:0;">SNISurvey Pro — Executive Report</h1>
+          <h1 style="color:#0f2557; margin:0;">SNI Survey Pro — Executive Report</h1>
           <p style="color:#64748b; font-size:12px;">Generated on ${new Date().toLocaleDateString()} • Total Responses: ${state.responses.length}</p>
           <hr style="border:1px solid #d4af37; margin:16px 0;" />
           <table style="width:100%; border-collapse:collapse; font-size:12px;">
@@ -1438,7 +1438,7 @@
       const printArea = document.getElementById('print-area');
       printArea.innerHTML = `
         <div style="border:12px double #d4af37; padding:48px; text-align:center; background:#fff; color:#0f2557; font-family:Georgia,serif; max-width:850px; margin:20px auto;">
-          <div style="font-size:14px; letter-spacing:4px; text-transform:uppercase; color:#b8941f; font-family:Inter,sans-serif; font-weight:bold;">SNISurvey Pro • Executive Suite</div>
+          <div style="font-size:14px; letter-spacing:4px; text-transform:uppercase; color:#b8941f; font-family:Inter,sans-serif; font-weight:bold;">SNI Survey Pro • Executive Suite</div>
           <h1 style="font-size:38px; margin:20px 0 10px;">Certificate of Completion</h1>
           <p style="font-size:15px; color:#475569;">This proudly certifies that</p>
           <div style="font-size:30px; font-weight:bold; color:#1e3a8a; margin:14px 0; border-bottom:2px solid #d4af37; display:inline-block; padding:0 32px 6px;">${r.respondentName}</div>
@@ -1846,7 +1846,7 @@
             <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-brand-800 to-brand-950 text-gold-400 flex items-center justify-center text-xl shadow-md mb-3">
               <i class="fa-solid fa-crown"></i>
             </div>
-            <h1 class="text-xl font-extrabold text-brand-900 dark:text-white">SNISurvey <span class="text-gold-500">Pro</span></h1>
+            <h1 class="text-xl font-extrabold text-brand-900 dark:text-white">SNI Survey <span class="text-gold-500">Pro</span></h1>
             <p class="text-xs text-slate-500 mt-1">
               ${isForResult ? 'Sign in to view the shared survey results & save them to your account' : 'Sign in with your account to continue'}
             </p>
@@ -1886,8 +1886,9 @@
       const sharedIds = Array.isArray(state.userSharedResults?.[emailKey]) ? state.userSharedResults[emailKey] : [];
       const sharedSurveys = sharedIds.map(id => state.surveys.find(s => s.id === id)).filter(Boolean);
 
-      // User's own named submissions (only where survey was NOT anonymous & NOT hideName)
+      // User's own named submissions (NEVER shows anonymous or hideName surveys)
       const mySubmissions = state.responses.filter(r => {
+        if (r.hiddenFromRespondent) return false;
         const s = state.surveys.find(x => x.id === r.surveyId);
         if (s && (s.anonymous || s.hideName)) return false;
         const rEmail = String(r.respondentEmail || '').trim().toLowerCase();
@@ -2057,7 +2058,7 @@
         return;
       }
 
-      document.title = `${s.title} — SNISurvey Pro`;
+      document.title = `${s.title} — SNI Survey Pro`;
       const t = I18N[s.language || state.language] || I18N.en;
       const autoIdentity = getAutoCapturedIdentity();
       const shouldHideName = Boolean(s.anonymous || s.hideName || autoIdentity);
@@ -2159,6 +2160,7 @@
         surveyId: s.id,
         respondentName: finalIdentity,
         respondentEmail: finalEmail,
+        hiddenFromRespondent: Boolean(s.anonymous || s.hideName),
         date: new Date().toISOString().split('T')[0],
         answers
       };
@@ -2177,7 +2179,7 @@
           <h2 class="text-2xl font-extrabold text-brand-900 dark:text-white">Thank You!</h2>
           <p class="text-sm text-slate-600 dark:text-slate-300 mt-2">Your response for <strong>${s.title}</strong> has been securely recorded.</p>
           ${!s.anonymous && !s.hideName ? `<p class="text-xs text-emerald-600 dark:text-emerald-400 mt-2">Saved to your account — log in anytime to view your submission!</p>` : ''}
-          ${!s.anonymous ? `
+          ${!s.anonymous && !s.hideName ? `
             <button onclick="printCertificate('${newResp.id}')" class="mt-6 inline-flex items-center gap-2 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-brand-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow-md transition">
               <i class="fa-solid fa-award"></i> Download Completion Certificate
             </button>
