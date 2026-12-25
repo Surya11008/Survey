@@ -1801,7 +1801,7 @@
         id: 'res-' + Date.now(),
         surveyId: s.id,
         respondentName: s.anonymous ? 'Anonymous' : (respNameEl?.value || 'Guest Respondent'),
-        date: new Date().toISOString().split('T')[0],
+        date: formatLocalDateTime(),
         answers
       };
       state.responses.unshift(newResp);
@@ -1813,6 +1813,24 @@
     }
 
     // ==================== 5. RESPONSES, EXPORTS & CERTIFICATES ====================
+    function formatLocalDateTime(d = new Date()) {
+      const pad = n => String(n).padStart(2, '0');
+      const yr = d.getFullYear();
+      const mo = pad(d.getMonth() + 1);
+      const dy = pad(d.getDate());
+      let hr = d.getHours();
+      const ampm = hr >= 12 ? 'PM' : 'AM';
+      hr = hr % 12 || 12;
+      return `${yr}-${mo}-${dy} ${pad(hr)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${ampm}`;
+    }
+
+    function getDisplayTimestamp(r) {
+      if (r?.date && /\d{2}:\d{2}:\d{2}/.test(r.date)) return r.date;
+      const m = String(r?.id || '').match(/(\d{13})/);
+      if (m) return formatLocalDateTime(new Date(Number(m[1])));
+      return r?.date || '';
+    }
+
     function renderResponses(el) {
       const filtered = state.responses.filter(r => {
         const matchSurvey = state.responseFilterSurvey === 'all' || r.surveyId === state.responseFilterSurvey;
@@ -1847,7 +1865,7 @@
                 <tr>
                   <th class="px-4 py-3">Respondent</th>
                   <th class="px-4 py-3">Survey</th>
-                  <th class="px-4 py-3">Date</th>
+                  <th class="px-4 py-3">Date &amp; Time</th>
                   <th class="px-4 py-3">Preview</th>
                   <th class="px-4 py-3 text-right">Actions</th>
                 </tr>
@@ -1860,7 +1878,7 @@
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                       <td class="px-4 py-3 font-semibold text-brand-900 dark:text-white">${r.respondentName}</td>
                       <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">${s?.title || r.surveyId}</td>
-                      <td class="px-4 py-3 text-xs text-slate-500">${r.date}</td>
+                      <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${getDisplayTimestamp(r)}</td>
                       <td class="px-4 py-3 text-xs text-slate-500 truncate max-w-[200px]">${preview}</td>
                       <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
                         <button onclick="viewResponseDetail('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-gold-300 text-xs font-semibold hover:bg-brand-100">View</button>
@@ -1881,9 +1899,9 @@
       const s = state.surveys.find(i => i.id === r?.surveyId);
       if (!r) return;
       document.getElementById('response-detail-body').innerHTML = `
-        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 flex justify-between text-xs">
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 flex flex-wrap justify-between gap-2 text-xs">
           <span><strong>Respondent:</strong> ${r.respondentName}</span>
-          <span><strong>Date:</strong> ${r.date}</span>
+          <span><strong>Date &amp; Time:</strong> ${getDisplayTimestamp(r)}</span>
         </div>
         ${Object.entries(r.answers).map(([qid, val]) => {
           const q = s?.questions.find(i => i.id === qid);
@@ -2162,7 +2180,7 @@
                     ${resList.map(r => `
                       <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                         <td class="px-4 py-3 font-semibold">${r.respondentName}${r.respondentEmail && r.respondentEmail !== r.respondentName ? `<div class="text-[10px] text-slate-400 font-normal">${r.respondentEmail}</div>` : ''}</td>
-                        <td class="px-4 py-3 text-slate-500">${r.date}</td>
+                        <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${getDisplayTimestamp(r)}</td>
                         <td class="px-4 py-3 text-slate-500 max-w-xs truncate">${Object.values(r.answers || {}).join(' • ')}</td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                           <button onclick="viewResponseDetail('${r.id}')" class="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-gold-300 font-semibold mr-1">View</button>
@@ -2701,7 +2719,7 @@
       poll.votesLog.unshift({
         voter,
         option: poll.options[optIdx].label,
-        date: new Date().toISOString().slice(0, 10)
+        date: formatLocalDateTime()
       });
       window.publicPollVoted = true;
       persistCloud();
@@ -3111,7 +3129,7 @@
         respondentName: finalIdentity,
         respondentEmail: finalEmail,
         hiddenFromRespondent: Boolean(s.anonymous || s.hideName),
-        date: new Date().toISOString().split('T')[0],
+        date: formatLocalDateTime(),
         answers
       };
 
