@@ -242,26 +242,23 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          <!-- Sync Status Pill -->
-          <span id="db-status-pill" class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-            Connecting...
-          </span>
-
           <!-- Install App Button with Icon -->
           <button id="header-install-btn" onclick="triggerPWAInstall()" class="inline-flex items-center gap-1.5 bg-gold-50 dark:bg-gold-900/30 hover:bg-gold-100 text-brand-900 dark:text-gold-300 border border-gold-400/70 text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl transition shadow-2xs" title="Install SNI Survey App on your phone">
             <img src="icon-192.png" alt="" class="w-4 h-4 rounded-sm" />
             <span>Install</span>
           </button>
 
-          <!-- Quick Language Indicator -->
-          <select id="global-lang-select" onchange="setSurveyLanguage(this.value)" class="hidden sm:block text-xs font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-gold-400">
-            <option value="en">EN — English</option>
-            <option value="te">TE — తెలుగు</option>
-            <option value="hi">HI — हिन्दी</option>
-            <option value="ko">KO — 한국어</option>
-            <option value="ta">TA — தமிழ்</option>
-          </select>
+          <!-- Clean Language Selector with Proper Spacing -->
+          <div class="hidden sm:relative sm:inline-flex items-center">
+            <select id="global-lang-select" onchange="setSurveyLanguage(this.value)" class="appearance-none whitespace-nowrap text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 border border-slate-200 dark:border-slate-700 rounded-xl pl-3.5 pr-8 py-2 outline-none focus:ring-2 focus:ring-gold-400 cursor-pointer transition">
+              <option value="en">EN — English</option>
+              <option value="te">TE — తెలుగు</option>
+              <option value="hi">HI — हिन्दी</option>
+              <option value="ko">KO — 한국어</option>
+              <option value="ta">TA — தமிழ்</option>
+            </select>
+            <i class="fa-solid fa-chevron-down text-[10px] text-slate-500 pointer-events-none absolute right-3"></i>
+          </div>
 
           <!-- Theme Toggle -->
           <button onclick="toggleTheme()" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-brand-700 dark:text-gold-400 transition" title="Toggle Light/Dark Theme">
