@@ -506,15 +506,15 @@
 
     // ==================== INITIAL APPLICATION STATE (CLEAN — ZERO DEMO DATA) ====================
     window.state = {
-      activeTab: 'dashboard',
+      activeTab: localStorage.getItem('sni_active_tab_v1') || 'dashboard',
       sidebarCollapsed: false,
-      theme: 'light',
-      language: 'en',
+      theme: localStorage.getItem('sni_theme_v1') || 'light',
+      language: localStorage.getItem('sni_lang_v1') || 'en',
       watermarkEnabled: false,
       allowEditResponses: false,
       currentUser: { name: 'Admin', email: 'admin@sni.org.in', role: 'Admin' },
-      activeBuilderSurveyId: null,
-      analyticsSurveyId: null,
+      activeBuilderSurveyId: localStorage.getItem('sni_builder_id_v1') || null,
+      analyticsSurveyId: localStorage.getItem('sni_analytics_id_v1') || null,
       shareSurveyId: null,
       runnerSurveyId: null,
       runnerIsPreview: false,
@@ -527,8 +527,8 @@
       polls: [],
       users: [],
       userSharedResults: {},
-      userPortalTab: 'shared',
-      userViewingResultId: null,
+      userPortalTab: localStorage.getItem('sni_user_tab_v1') || 'shared',
+      userViewingResultId: localStorage.getItem('sni_user_result_id_v1') || null,
       templates: [
         { name: 'Customer Feedback', desc: 'CSAT, NPS, and support resolution checklist.', category: 'Feedback', icon: 'fa-face-smile', count: 5 },
         { name: 'Employee Pulse Check', desc: 'Anonymous quarterly team morale & hybrid survey.', category: 'HR & Pulse', icon: 'fa-heart-pulse', count: 4 },
@@ -702,6 +702,7 @@
     // ==================== NAVIGATION & TAB SWITCHING ====================
     function switchTab(tab) {
       state.activeTab = tab;
+      localStorage.setItem('sni_active_tab_v1', tab);
       toggleMobileSidebar(false);
       const titles = {
         dashboard: ['Dashboard', 'Overview of your surveys, activity, and real-time analytics'],
@@ -728,6 +729,8 @@
     window.renderActiveTab = function renderActiveTab() {
       destroyCharts();
       const container = document.getElementById('main-content');
+      if (state.activeBuilderSurveyId) localStorage.setItem('sni_builder_id_v1', state.activeBuilderSurveyId);
+      if (state.analyticsSurveyId) localStorage.setItem('sni_analytics_id_v1', state.analyticsSurveyId);
       if (state.activeTab === 'dashboard') renderDashboard(container);
       else if (state.activeTab === 'builder') renderBuilder(container);
       else if (state.activeTab === 'surveys') renderSurveys(container);
@@ -1824,7 +1827,8 @@
       if (isAdminEmail(user.email) && !window.publicResultId) {
         page.classList.add('hidden');
         shell.classList.remove('hidden');
-        if (!fromSnapshot || state.activeTab !== 'builder') renderActiveTab();
+        if (!fromSnapshot) switchTab(state.activeTab || 'dashboard');
+        else if (state.activeTab !== 'builder') renderActiveTab();
         return;
       }
 
@@ -1920,10 +1924,10 @@
           ${viewingSurvey ? renderSharedResultDetailCard(viewingSurvey) : `
             <!-- User Portal Tabs -->
             <div class="flex gap-2">
-              <button onclick="state.userPortalTab='shared'; routeAppView();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${state.userPortalTab==='shared' ? 'bg-brand-800 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">
+              <button onclick="state.userPortalTab='shared'; localStorage.setItem('sni_user_tab_v1','shared'); routeAppView();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${state.userPortalTab==='shared' ? 'bg-brand-800 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">
                 <i class="fa-solid fa-chart-column text-gold-400 mr-1.5"></i>Shared Survey Results (${sharedSurveys.length})
               </button>
-              <button onclick="state.userPortalTab='mine'; routeAppView();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${state.userPortalTab==='mine' ? 'bg-brand-800 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">
+              <button onclick="state.userPortalTab='mine'; localStorage.setItem('sni_user_tab_v1','mine'); routeAppView();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${state.userPortalTab==='mine' ? 'bg-brand-800 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">
                 <i class="fa-solid fa-clock-rotate-left text-gold-400 mr-1.5"></i>My Submissions (${mySubmissions.length})
               </button>
             </div>
@@ -1946,7 +1950,7 @@
                           <h4 class="font-bold text-brand-900 dark:text-white text-base mt-1">${sv.title}</h4>
                           <p class="text-xs text-slate-500 mt-1">${sv.description || ''}</p>
                         </div>
-                        <button onclick="state.userViewingResultId='${sv.id}'; routeAppView();" class="w-full bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold py-2.5 rounded-xl">
+                        <button onclick="state.userViewingResultId='${sv.id}'; localStorage.setItem('sni_user_result_id_v1','${sv.id}'); routeAppView();" class="w-full bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold py-2.5 rounded-xl">
                           <i class="fa-solid fa-eye text-gold-400 mr-1.5"></i>View Survey Results
                         </button>
                       </div>
@@ -1996,7 +2000,7 @@
       return `
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <button onclick="state.userViewingResultId=null; window.publicResultId=null; window.history.replaceState({},'',window.location.pathname); routeAppView();" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl">
+            <button onclick="state.userViewingResultId=null; localStorage.removeItem('sni_user_result_id_v1'); window.publicResultId=null; window.history.replaceState({},'',window.location.pathname); routeAppView();" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl">
               ← Back to My Portal
             </button>
             <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
