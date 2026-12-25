@@ -412,6 +412,26 @@
     </div>
   </div>
 
+  <!-- Member List Drill-Down Modal (Who Selected What) -->
+  <div id="member-list-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-xl w-full max-h-[85vh] flex flex-col fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 bg-brand-900 text-white rounded-t-2xl">
+        <div class="min-w-0">
+          <div id="member-list-subtitle" class="text-[11px] font-bold uppercase tracking-wider text-gold-400 truncate">Respondents List</div>
+          <h3 id="member-list-title" class="font-bold text-base leading-snug mt-0.5 break-words">Members</h3>
+        </div>
+        <button onclick="closeModal('member-list-modal')" class="w-8 h-8 rounded-lg hover:bg-white/10 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="member-list-body" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-950 rounded-b-2xl">
+        <button onclick="copyActiveMemberList()" class="bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+          <i class="fa-regular fa-copy text-gold-400 mr-1.5"></i>Copy Names List
+        </button>
+        <button onclick="closeModal('member-list-modal')" class="bg-slate-200 dark:bg-slate-800 px-4 py-2 rounded-xl text-xs font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Executive Certificate Studio Modal -->
   <div id="certificate-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto">
     <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gold-400/50 max-w-5xl w-full my-auto max-h-[94vh] flex flex-col fade-in">
@@ -2343,6 +2363,73 @@
       showToast('WhatsApp share text copied!', 'success');
     }
 
+    let _activeMemberListCopyText = '';
+
+    function openMemberListModal(title, subtitle, items) {
+      document.getElementById('member-list-title').textContent = title;
+      document.getElementById('member-list-subtitle').textContent = `${subtitle} • ${items.length} ${items.length === 1 ? 'member' : 'members'}`;
+      _activeMemberListCopyText = `${title} (${items.length}):\n` + items.map((m, i) => `${i + 1}. ${m.name}${m.email && m.email !== m.name ? ` (${m.email})` : ''} — ${m.date}`).join('\n');
+      const body = document.getElementById('member-list-body');
+      body.innerHTML = items.length === 0
+        ? `<div class="p-8 text-center text-xs text-slate-400">No members selected this option yet.</div>`
+        : items.map((m, i) => `
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-7 h-7 rounded-full bg-brand-900 text-gold-400 text-xs font-bold flex items-center justify-center shrink-0">${i + 1}</div>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-brand-900 dark:text-white truncate">${m.name}</div>
+                ${m.email && m.email !== m.name ? `<div class="text-[11px] text-slate-500 truncate">${m.email}</div>` : ''}
+                ${m.answer ? `<div class="text-[11px] text-brand-700 dark:text-gold-300 font-semibold mt-0.5 truncate">${m.answer}</div>` : ''}
+                <div class="text-[10px] text-slate-400 mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${m.date}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="closeModal('member-list-modal'); viewResponseDetail('${m.id}');" class="px-2.5 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-gold-300 text-[11px] font-bold hover:bg-brand-100">View</button>
+              <button onclick="closeModal('member-list-modal'); printCertificate('${m.id}');" class="px-2 py-1.5 rounded-lg bg-gold-50 dark:bg-gold-900/30 text-gold-700 dark:text-gold-300 text-[11px] font-bold hover:bg-gold-100" title="Certificate"><i class="fa-solid fa-award"></i></button>
+            </div>
+          </div>
+        `).join('');
+      openModal('member-list-modal');
+    }
+
+    function copyActiveMemberList() {
+      if (!_activeMemberListCopyText) return;
+      navigator.clipboard?.writeText(_activeMemberListCopyText).catch(() => {});
+      showToast('Member list copied!', 'success');
+    }
+
+    function showOptionMembers(surveyId, qId, encodedOpt) {
+      const optLabel = decodeURIComponent(encodedOpt);
+      const s = state.surveys.find(i => i.id === surveyId);
+      const q = s?.questions.find(i => i.id === qId);
+      const matched = state.responses.filter(r => {
+        if (r.surveyId !== surveyId || !r.answers || r.answers[qId] === undefined) return false;
+        const val = String(r.answers[qId]);
+        if (q && (q.type === 'checkboxes' || q.type === 'tag_selector')) {
+          return val.split(',').map(x => x.trim()).includes(optLabel);
+        }
+        return val === optLabel;
+      }).map(r => ({ id: r.id, name: r.respondentName || 'Anonymous', email: r.respondentEmail || '', date: getDisplayTimestamp(r) }));
+      openMemberListModal(optLabel, q ? q.title : 'Selected Option', matched);
+    }
+
+    function showQuestionMembers(surveyId, qId) {
+      const s = state.surveys.find(i => i.id === surveyId);
+      const q = s?.questions.find(i => i.id === qId);
+      const matched = state.responses
+        .filter(r => r.surveyId === surveyId && r.answers && r.answers[qId] !== undefined && String(r.answers[qId]).trim() !== '')
+        .map(r => ({ id: r.id, name: r.respondentName || 'Anonymous', email: r.respondentEmail || '', date: getDisplayTimestamp(r), answer: String(r.answers[qId]) }));
+      openMemberListModal(q ? q.title : 'Question Responses', 'All Answered Members', matched);
+    }
+
+    function showSurveyMembers(surveyId, mode = 'all') {
+      const s = state.surveys.find(i => i.id === surveyId);
+      let list = state.responses.filter(r => r.surveyId === surveyId);
+      if (mode === 'named') list = list.filter(r => r.respondentName !== 'Anonymous');
+      const items = list.map(r => ({ id: r.id, name: r.respondentName || 'Anonymous', email: r.respondentEmail || '', date: getDisplayTimestamp(r) }));
+      openMemberListModal(s ? s.title : 'Survey Respondents', mode === 'named' ? 'Identified Members' : 'All Respondents', items);
+    }
+
     // ==================== 6. DEDICATED PER-SURVEY ANALYTICS DASHBOARD ====================
     function openSurveyDashboard(surveyId) {
       state.analyticsSurveyId = surveyId;
@@ -2431,10 +2518,10 @@
 
           <!-- 4 Survey-Specific KPI Cards -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
-              <div class="text-xs font-semibold text-slate-400">Total Responses</div>
+            <button onclick="showSurveyMembers('${survey.id}', 'all')" class="text-left bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 hover:border-brand-500 shadow-sm transition cursor-pointer">
+              <div class="text-xs font-semibold text-slate-400 flex items-center justify-between"><span>Total Responses</span><i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-gold-500"></i></div>
               <div class="text-2xl font-extrabold text-brand-900 dark:text-white mt-1">${resCount}</div>
-            </div>
+            </button>
             <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
               <div class="text-xs font-semibold text-slate-400">Questions</div>
               <div class="text-2xl font-extrabold text-brand-900 dark:text-white mt-1">${survey.questions.length}</div>
@@ -2443,10 +2530,10 @@
               <div class="text-xs font-semibold text-slate-400">Avg. Completion</div>
               <div class="text-2xl font-extrabold text-emerald-600 mt-1">${avgCompletion}%</div>
             </div>
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
-              <div class="text-xs font-semibold text-slate-400">Identified / Anonymous</div>
+            <button onclick="showSurveyMembers('${survey.id}', 'named')" class="text-left bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 hover:border-gold-500 shadow-sm transition cursor-pointer">
+              <div class="text-xs font-semibold text-slate-400 flex items-center justify-between"><span>Identified / Anonymous</span><i class="fa-solid fa-users text-[10px] text-gold-500"></i></div>
               <div class="text-2xl font-extrabold text-gold-600 mt-1">${namedCount} <span class="text-sm font-semibold text-slate-400">/ ${anonCount}</span></div>
-            </div>
+            </button>
           </div>
 
           <!-- AI Executive Summary -->
@@ -2494,20 +2581,20 @@
                       <span class="text-[10px] font-bold uppercase tracking-wider text-gold-600">Q${qi + 1} • ${QUESTION_TYPES.find(t => t.id === q.type)?.label || q.type}</span>
                       <h4 class="font-bold text-sm sm:text-base text-brand-900 dark:text-white mt-0.5">${q.title}</h4>
                     </div>
-                    <span class="text-xs font-semibold text-slate-400 shrink-0">${vals.length} / ${resCount} answered</span>
+                    <button onclick="showQuestionMembers('${survey.id}', '${q.id}')" class="text-xs font-bold text-brand-700 dark:text-gold-400 hover:underline shrink-0 cursor-pointer" title="Click to view who answered">${vals.length} / ${resCount} answered <i class="fa-solid fa-users text-[10px] ml-0.5"></i></button>
                   </div>
 
                   ${!isTextOnly && vals.length > 0 && topItem ? `
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                      <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between gap-2">
+                      <button onclick="showOptionMembers('${survey.id}', '${q.id}', '${encodeURIComponent(topItem[0])}')" class="w-full text-left p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 hover:border-emerald-500 flex items-center justify-between gap-2 transition cursor-pointer" title="Click to see who selected this">
                         <div class="truncate"><span class="font-extrabold text-emerald-700 dark:text-emerald-300">🏆 Highest:</span> <span class="font-semibold text-slate-800 dark:text-slate-100">${topItem[0]}</span></div>
-                        <span class="shrink-0 font-extrabold text-emerald-700 dark:text-emerald-300">${topItem[1]} ${topItem[1] === 1 ? 'member' : 'members'} (${Math.round((topItem[1] / vals.length) * 100)}%)</span>
-                      </div>
+                        <span class="shrink-0 font-extrabold text-emerald-700 dark:text-emerald-300 underline decoration-dotted">${topItem[1]} ${topItem[1] === 1 ? 'member' : 'members'} (${Math.round((topItem[1] / vals.length) * 100)}%)</span>
+                      </button>
                       ${lowItem ? `
-                        <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 flex items-center justify-between gap-2">
+                        <button onclick="showOptionMembers('${survey.id}', '${q.id}', '${encodeURIComponent(lowItem[0])}')" class="w-full text-left p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 hover:border-rose-500 flex items-center justify-between gap-2 transition cursor-pointer" title="Click to see who selected this">
                           <div class="truncate"><span class="font-extrabold text-rose-700 dark:text-rose-300">📉 Lowest:</span> <span class="font-semibold text-slate-800 dark:text-slate-100">${lowItem[0]}</span></div>
-                          <span class="shrink-0 font-extrabold text-rose-700 dark:text-rose-300">${lowItem[1]} ${lowItem[1] === 1 ? 'member' : 'members'} (${Math.round((lowItem[1] / vals.length) * 100)}%)</span>
-                        </div>
+                          <span class="shrink-0 font-extrabold text-rose-700 dark:text-rose-300 underline decoration-dotted">${lowItem[1]} ${lowItem[1] === 1 ? 'member' : 'members'} (${Math.round((lowItem[1] / vals.length) * 100)}%)</span>
+                        </button>
                       ` : ''}
                     </div>
                   ` : ''}
@@ -2515,14 +2602,14 @@
                   ${vals.length === 0 ? `<p class="text-xs text-slate-400 italic">No responses yet for this question.</p>` : isTextOnly ? `
                     <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
                       ${vals.map(v => `
-                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-xs">
+                        <button onclick="viewResponseDetail('${v.id}')" class="w-full text-left p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 hover:bg-brand-50/60 dark:hover:bg-brand-950/40 border border-transparent hover:border-brand-300 text-xs transition cursor-pointer">
                           <div class="font-medium text-slate-800 dark:text-slate-100">${v.val}</div>
-                          <div class="text-[10px] text-slate-400 mt-1">— ${v.name} • ${v.date}</div>
-                        </div>
+                          <div class="text-[10px] text-slate-400 mt-1">— <strong class="text-brand-700 dark:text-gold-300">${v.name}</strong> • ${v.date}</div>
+                        </button>
                       `).join('')}
                     </div>
                   ` : `
-                    <div class="space-y-2.5 pt-1">
+                    <div class="space-y-2 pt-1">
                       ${entries.map(([optLabel, cnt]) => {
                         const pct = vals.length ? Math.round((cnt / vals.length) * 100) : 0;
                         const isHighest = cnt === maxCnt && maxCnt > 0;
@@ -2533,19 +2620,19 @@
                             ? 'from-rose-400 to-rose-500'
                             : 'from-brand-700 to-brand-500';
                         return `
-                          <div>
+                          <button onclick="showOptionMembers('${survey.id}', '${q.id}', '${encodeURIComponent(optLabel)}')" class="w-full text-left p-2 -mx-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70 transition cursor-pointer group" title="Click to view member list">
                             <div class="flex justify-between items-center gap-2 text-xs font-semibold mb-1">
                               <span class="text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                                <span>${optLabel}</span>
+                                <span class="group-hover:text-brand-700 dark:group-hover:text-gold-300">${optLabel}</span>
                                 ${isHighest ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Most</span>` : ''}
                                 ${isLowest ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-300">Least</span>` : ''}
                               </span>
-                              <span class="shrink-0 font-bold text-brand-700 dark:text-gold-400">${cnt} ${cnt === 1 ? 'member' : 'members'} (${pct}%)</span>
+                              <span class="shrink-0 font-bold text-brand-700 dark:text-gold-400 group-hover:underline">${cnt} ${cnt === 1 ? 'member' : 'members'} (${pct}%) <i class="fa-solid fa-chevron-right text-[9px] ml-0.5 opacity-60"></i></span>
                             </div>
                             <div class="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                               <div class="h-full bg-gradient-to-r ${barCls} rounded-full transition-all duration-500" style="width:${pct}%"></div>
                             </div>
-                          </div>
+                          </button>
                         `;
                       }).join('')}
                     </div>
