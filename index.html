@@ -1165,6 +1165,93 @@
                   <button onclick="addQuestionToBuilder('long_text')" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition"><i class="fa-solid fa-align-left mr-1 text-brand-600"></i>Long Answer</button>
                 </div>
               </div>
+
+              <!-- Thank You / Submission Confirmation Screen Designer -->
+              ${(() => {
+                const ty = survey.thankYou || {};
+                const tyIcon = ty.icon || 'check';
+                const tyTitle = ty.title !== undefined ? ty.title : 'Thank You!';
+                const tyMsg = ty.message !== undefined ? ty.message : `Your response for ${survey.title} has been securely recorded.`;
+                const tyFooter = ty.footer !== undefined ? ty.footer : 'You may now safely close this window.';
+                const tyBtnText = ty.buttonText || '';
+                const tyBtnUrl = ty.buttonUrl || '';
+                const tyImgUrl = ty.imageUrl || '';
+                const tyAccent = ty.accent || 'emerald';
+                return `
+                  <details class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <summary class="px-5 py-3.5 cursor-pointer select-none flex items-center justify-between gap-2 bg-gradient-to-r from-brand-50/70 to-gold-50/50 dark:from-slate-900 dark:to-brand-950/30">
+                      <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center text-xs"><i class="fa-solid fa-circle-check"></i></span>
+                        <div>
+                          <div class="text-xs font-extrabold text-brand-900 dark:text-white">Thank You / Confirmation Screen Designer</div>
+                          <div class="text-[11px] text-slate-500">Edit what respondents see right after submitting this survey</div>
+                        </div>
+                      </div>
+                      <span class="text-[11px] font-bold text-brand-700 dark:text-gold-400">Customize ▾</span>
+                    </summary>
+                    <div class="p-5 grid grid-cols-1 lg:grid-cols-2 gap-5 border-t border-slate-200 dark:border-slate-800">
+                      <div class="space-y-3 text-xs">
+                        <div class="grid grid-cols-2 gap-2.5">
+                          <div>
+                            <label class="font-bold text-slate-600 dark:text-slate-300">Top Icon / Emoji</label>
+                            <select onchange="updateThankYouField('icon', this.value)" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 outline-none">
+                              <option value="check" ${tyIcon === 'check' ? 'selected' : ''}>✅ Checkmark</option>
+                              <option value="pray" ${tyIcon === 'pray' ? 'selected' : ''}>🙏 Blessing / Namaste</option>
+                              <option value="party" ${tyIcon === 'party' ? 'selected' : ''}>🎉 Celebration</option>
+                              <option value="heart" ${tyIcon === 'heart' ? 'selected' : ''}>❤️ Heart</option>
+                              <option value="trophy" ${tyIcon === 'trophy' ? 'selected' : ''}>🏆 Trophy / Star</option>
+                              <option value="crown" ${tyIcon === 'crown' ? 'selected' : ''}>👑 Crown</option>
+                              <option value="none" ${tyIcon === 'none' ? 'selected' : ''}>Hide Icon</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label class="font-bold text-slate-600 dark:text-slate-300">Theme Color</label>
+                            <select onchange="updateThankYouField('accent', this.value)" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 outline-none">
+                              <option value="emerald" ${tyAccent === 'emerald' ? 'selected' : ''}>Emerald Green</option>
+                              <option value="gold" ${tyAccent === 'gold' ? 'selected' : ''}>Royal Gold</option>
+                              <option value="brand" ${tyAccent === 'brand' ? 'selected' : ''}>Royal Blue</option>
+                              <option value="rose" ${tyAccent === 'rose' ? 'selected' : ''}>Rose Pink</option>
+                              <option value="violet" ${tyAccent === 'violet' ? 'selected' : ''}>Violet</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div>
+                          <label class="font-bold text-slate-600 dark:text-slate-300">Heading Title (Telugu / English)</label>
+                          <input type="text" value="${String(tyTitle).replace(/"/g, '&quot;')}" oninput="updateThankYouField('title', this.value, false)" placeholder="Thank You! / ధన్యవాదాలు!" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500" />
+                        </div>
+                        <div>
+                          <label class="font-bold text-slate-600 dark:text-slate-300">Confirmation Message</label>
+                          <textarea rows="3" oninput="updateThankYouField('message', this.value, false)" placeholder="Write your custom thank you message..." class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500">${tyMsg}</textarea>
+                        </div>
+                        <div>
+                          <label class="font-bold text-slate-600 dark:text-slate-300">Footer Note (Optional — leave blank to hide)</label>
+                          <input type="text" value="${String(tyFooter).replace(/"/g, '&quot;')}" oninput="updateThankYouField('footer', this.value, false)" placeholder="You may now safely close this window." class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none" />
+                        </div>
+                        <div>
+                          <label class="font-bold text-slate-600 dark:text-slate-300">Optional Banner / Image URL</label>
+                          <input type="url" value="${String(tyImgUrl).replace(/"/g, '&quot;')}" oninput="updateThankYouField('imageUrl', this.value, false)" placeholder="https://example.com/banner.jpg" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                          <div>
+                            <label class="font-bold text-slate-600 dark:text-slate-300">Custom Button Label</label>
+                            <input type="text" value="${String(tyBtnText).replace(/"/g, '&quot;')}" oninput="updateThankYouField('buttonText', this.value, false)" placeholder="e.g., Open Website" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none" />
+                          </div>
+                          <div>
+                            <label class="font-bold text-slate-600 dark:text-slate-300">Button Link (URL)</label>
+                            <input type="url" value="${String(tyBtnUrl).replace(/"/g, '&quot;')}" oninput="updateThankYouField('buttonUrl', this.value, false)" placeholder="https://..." class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none" />
+                          </div>
+                        </div>
+                      </div>
+                      <div class="flex flex-col">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Live Preview</div>
+                        <div id="builder-thankyou-preview" class="flex-1 flex items-center justify-center bg-slate-50 dark:bg-slate-950 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+                          ${renderThankYouCardHTML(survey, null, true)}
+                        </div>
+                      </div>
+                    </div>
+                  </details>
+                `;
+              })()}
             </div>
           </div>
         </div>
@@ -1197,6 +1284,75 @@
     function updateSurveyMeta(field, val) {
       const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
       if (survey) { survey[field] = val; persistCloud(); }
+    }
+
+    function updateThankYouField(field, val, rerenderAll = true) {
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      if (!survey) return;
+      survey.thankYou = survey.thankYou || {};
+      survey.thankYou[field] = val;
+      persistCloud();
+      const prev = document.getElementById('builder-thankyou-preview');
+      if (prev) prev.innerHTML = renderThankYouCardHTML(survey, null, true);
+      else if (rerenderAll) renderActiveTab();
+    }
+
+    function renderThankYouCardHTML(s, respId = null, isCompactPreview = false) {
+      const ty = s.thankYou || {};
+      const iconKey = ty.icon || 'check';
+      const accent = ty.accent || 'emerald';
+      const title = ty.title !== undefined && ty.title !== '' ? ty.title : 'Thank You!';
+      const msg = ty.message !== undefined && ty.message !== ''
+        ? ty.message
+        : `Your response for ${s.title} has been securely recorded.`;
+      const footer = ty.footer !== undefined ? ty.footer : 'You may now safely close this window.';
+      const btnText = (ty.buttonText || '').trim();
+      const btnUrl = (ty.buttonUrl || '').trim();
+      const imgUrl = (ty.imageUrl || '').trim();
+
+      const accentMap = {
+        emerald: { border: 'border-t-emerald-500', badge: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400' },
+        gold: { border: 'border-t-gold-500', badge: 'bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400' },
+        brand: { border: 'border-t-brand-700', badge: 'bg-brand-100 dark:bg-brand-950/60 text-brand-700 dark:text-gold-300' },
+        rose: { border: 'border-t-rose-500', badge: 'bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400' },
+        violet: { border: 'border-t-violet-500', badge: 'bg-violet-100 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400' },
+      };
+      const theme = accentMap[accent] || accentMap.emerald;
+      const iconMap = {
+        check: '<i class="fa-solid fa-circle-check"></i>',
+        pray: '<span class="text-2xl">🙏</span>',
+        party: '<span class="text-2xl">🎉</span>',
+        heart: '<i class="fa-solid fa-heart"></i>',
+        trophy: '<i class="fa-solid fa-trophy"></i>',
+        crown: '<i class="fa-solid fa-crown"></i>',
+      };
+
+      return `
+        <div class="${isCompactPreview ? 'w-full p-5' : 'max-w-xl mx-auto mt-12 p-8 sm:p-10 shadow-xl'} bg-white dark:bg-slate-900 rounded-2xl border-t-4 ${theme.border} border border-slate-200 dark:border-slate-800 text-center fade-in">
+          ${imgUrl ? `<img src="${imgUrl.replace(/"/g, '&quot;')}" alt="" class="w-full max-h-44 object-cover rounded-xl mb-4 mx-auto" onerror="this.style.display='none'" />` : ''}
+          ${iconKey !== 'none' ? `
+            <div class="${isCompactPreview ? 'w-12 h-12 text-xl mb-3' : 'w-16 h-16 text-3xl mb-4'} mx-auto rounded-full ${theme.badge} flex items-center justify-center">
+              ${iconMap[iconKey] || iconMap.check}
+            </div>
+          ` : ''}
+          <h2 class="${isCompactPreview ? 'text-lg' : 'text-2xl'} font-extrabold text-brand-900 dark:text-white">${title}</h2>
+          <p class="${isCompactPreview ? 'text-xs' : 'text-sm'} text-slate-600 dark:text-slate-300 mt-2 whitespace-pre-line">${msg}</p>
+          ${!isCompactPreview && !s.anonymous && !s.hideName ? `<p class="text-xs text-emerald-600 dark:text-emerald-400 mt-2">Saved to your account — log in anytime to view your submission!</p>` : ''}
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-5">
+            ${btnText && btnUrl ? `
+              <a href="${btnUrl.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-brand-800 hover:bg-brand-900 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition">
+                <span>${btnText}</span><i class="fa-solid fa-arrow-up-right-from-square text-gold-400 text-xs"></i>
+              </a>
+            ` : ''}
+            ${!isCompactPreview && respId && !s.anonymous && !s.hideName ? `
+              <button onclick="printCertificate('${respId}')" class="inline-flex items-center gap-2 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-brand-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow-md transition">
+                <i class="fa-solid fa-award"></i> Download Completion Certificate
+              </button>
+            ` : ''}
+          </div>
+          ${footer ? `<p class="text-xs text-slate-400 mt-5">${footer}</p>` : ''}
+        </div>
+      `;
     }
     function updateQuestionField(qId, field, val) {
       const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
@@ -2965,22 +3121,7 @@
       persistCloud();
 
       const page = document.getElementById('public-survey-page');
-      page.innerHTML = `
-        <div class="max-w-xl mx-auto mt-12 bg-white dark:bg-slate-900 rounded-2xl p-8 sm:p-10 border-t-4 border-t-gold-500 border border-slate-200 dark:border-slate-800 shadow-xl text-center fade-in">
-          <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-3xl mb-4">
-            <i class="fa-solid fa-circle-check"></i>
-          </div>
-          <h2 class="text-2xl font-extrabold text-brand-900 dark:text-white">Thank You!</h2>
-          <p class="text-sm text-slate-600 dark:text-slate-300 mt-2">Your response for <strong>${s.title}</strong> has been securely recorded.</p>
-          ${!s.anonymous && !s.hideName ? `<p class="text-xs text-emerald-600 dark:text-emerald-400 mt-2">Saved to your account — log in anytime to view your submission!</p>` : ''}
-          ${!s.anonymous && !s.hideName ? `
-            <button onclick="printCertificate('${newResp.id}')" class="mt-6 inline-flex items-center gap-2 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-brand-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow-md transition">
-              <i class="fa-solid fa-award"></i> Download Completion Certificate
-            </button>
-          ` : ''}
-          <p class="text-xs text-slate-400 mt-6">You may now safely close this window.</p>
-        </div>
-      `;
+      page.innerHTML = renderThankYouCardHTML(s, newResp.id, false);
       showToast('Response submitted successfully!', 'success');
     };
 
