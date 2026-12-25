@@ -2100,30 +2100,33 @@
             </button>
           </div>
 
-          <!-- Charts Row -->
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-              <h4 class="font-bold text-brand-900 dark:text-white mb-3">Question Response Volume (Bar Chart)</h4>
-              <div class="h-64"><canvas id="analytics-bar"></canvas></div>
-            </div>
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-              <h4 class="font-bold text-brand-900 dark:text-white mb-3">Respondent Breakdown (Doughnut)</h4>
-              <div class="h-64"><canvas id="analytics-pie"></canvas></div>
-            </div>
-          </div>
-
-          <!-- Question-by-Question Detailed Analysis -->
+          <!-- Question-by-Question Answer Analysis (Most / Least Selected & Member Counts) -->
           <div class="space-y-4">
-            <h3 class="font-bold text-lg text-brand-900 dark:text-white"><i class="fa-solid fa-list-check text-gold-500 mr-2"></i>Question-by-Question Analysis</h3>
+            <h3 class="font-bold text-lg text-brand-900 dark:text-white"><i class="fa-solid fa-list-check text-gold-500 mr-2"></i>Question-by-Question Answer Analysis</h3>
             ${survey.questions.map((q, qi) => {
-              const vals = resList.map(r => ({ name: r.respondentName, date: r.date, val: r.answers ? r.answers[q.id] : '' })).filter(x => x.val !== undefined && x.val !== '');
+              const vals = resList.map(r => ({ id: r.id, name: r.respondentName, date: getDisplayTimestamp(r), val: r.answers ? r.answers[q.id] : '' })).filter(x => x.val !== undefined && x.val !== '');
+              const isTextOnly = ['short_text', 'long_text', 'email', 'phone', 'website', 'start_stop_continue', 'pros_cons', 'date', 'time', 'datetime'].includes(q.type);
               const counts = {};
+              if (!isTextOnly) {
+                const seedOpts = (q.options && q.options.length) ? q.options
+                  : q.type === 'yes_no' ? ['Yes', 'No']
+                  : q.type === 'yes_no_maybe' ? ['Yes', 'No', 'Maybe']
+                  : q.type === 'true_false' ? ['True', 'False']
+                  : q.type === 'agree_disagree' ? ['Agree', 'Disagree']
+                  : q.type === 'thumbs' ? ['👍 Thumbs Up', '👎 Thumbs Down']
+                  : [];
+                seedOpts.forEach(o => { counts[String(o)] = 0; });
+              }
               vals.forEach(x => {
                 const parts = (q.type === 'checkboxes' || q.type === 'tag_selector') ? String(x.val).split(',').map(s => s.trim()).filter(Boolean) : [String(x.val)];
                 parts.forEach(p => { counts[p] = (counts[p] || 0) + 1; });
               });
-              const isTextOnly = ['short_text', 'long_text', 'email', 'phone', 'website', 'start_stop_continue', 'pros_cons'].includes(q.type);
               const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+              const maxCnt = entries.length ? entries[0][1] : 0;
+              const minCnt = entries.length ? entries[entries.length - 1][1] : 0;
+              const topItem = entries.length && maxCnt > 0 ? entries[0] : null;
+              const lowItem = entries.length > 1 && vals.length > 0 ? entries[entries.length - 1] : null;
+
               return `
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
                   <div class="flex items-start justify-between gap-2">
@@ -2133,6 +2136,22 @@
                     </div>
                     <span class="text-xs font-semibold text-slate-400 shrink-0">${vals.length} / ${resCount} answered</span>
                   </div>
+
+                  ${!isTextOnly && vals.length > 0 && topItem ? `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between gap-2">
+                        <div class="truncate"><span class="font-extrabold text-emerald-700 dark:text-emerald-300">🏆 Highest:</span> <span class="font-semibold text-slate-800 dark:text-slate-100">${topItem[0]}</span></div>
+                        <span class="shrink-0 font-extrabold text-emerald-700 dark:text-emerald-300">${topItem[1]} ${topItem[1] === 1 ? 'member' : 'members'} (${Math.round((topItem[1] / vals.length) * 100)}%)</span>
+                      </div>
+                      ${lowItem ? `
+                        <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 flex items-center justify-between gap-2">
+                          <div class="truncate"><span class="font-extrabold text-rose-700 dark:text-rose-300">📉 Lowest:</span> <span class="font-semibold text-slate-800 dark:text-slate-100">${lowItem[0]}</span></div>
+                          <span class="shrink-0 font-extrabold text-rose-700 dark:text-rose-300">${lowItem[1]} ${lowItem[1] === 1 ? 'member' : 'members'} (${Math.round((lowItem[1] / vals.length) * 100)}%)</span>
+                        </div>
+                      ` : ''}
+                    </div>
+                  ` : ''}
+
                   ${vals.length === 0 ? `<p class="text-xs text-slate-400 italic">No responses yet for this question.</p>` : isTextOnly ? `
                     <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
                       ${vals.map(v => `
@@ -2143,17 +2162,28 @@
                       `).join('')}
                     </div>
                   ` : `
-                    <div class="space-y-2.5">
+                    <div class="space-y-2.5 pt-1">
                       ${entries.map(([optLabel, cnt]) => {
-                        const pct = Math.round((cnt / vals.length) * 100);
+                        const pct = vals.length ? Math.round((cnt / vals.length) * 100) : 0;
+                        const isHighest = cnt === maxCnt && maxCnt > 0;
+                        const isLowest = cnt === minCnt && entries.length > 1 && !isHighest;
+                        const barCls = isHighest
+                          ? 'from-emerald-500 to-gold-500'
+                          : isLowest
+                            ? 'from-rose-400 to-rose-500'
+                            : 'from-brand-700 to-brand-500';
                         return `
                           <div>
-                            <div class="flex justify-between text-xs font-semibold mb-1">
-                              <span class="text-slate-700 dark:text-slate-200">${optLabel}</span>
-                              <span class="text-brand-700 dark:text-gold-400">${pct}% (${cnt})</span>
+                            <div class="flex justify-between items-center gap-2 text-xs font-semibold mb-1">
+                              <span class="text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                                <span>${optLabel}</span>
+                                ${isHighest ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Most</span>` : ''}
+                                ${isLowest ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-300">Least</span>` : ''}
+                              </span>
+                              <span class="shrink-0 font-bold text-brand-700 dark:text-gold-400">${cnt} ${cnt === 1 ? 'member' : 'members'} (${pct}%)</span>
                             </div>
                             <div class="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                              <div class="h-full bg-gradient-to-r from-brand-700 to-gold-500 rounded-full" style="width:${pct}%"></div>
+                              <div class="h-full bg-gradient-to-r ${barCls} rounded-full transition-all duration-500" style="width:${pct}%"></div>
                             </div>
                           </div>
                         `;
@@ -2163,6 +2193,18 @@
                 </div>
               `;
             }).join('')}
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <h4 class="font-bold text-brand-900 dark:text-white mb-3">Question Response Volume (Bar Chart)</h4>
+              <div class="h-64"><canvas id="analytics-bar"></canvas></div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <h4 class="font-bold text-brand-900 dark:text-white mb-3">Respondent Breakdown (Doughnut)</h4>
+              <div class="h-64"><canvas id="analytics-pie"></canvas></div>
+            </div>
           </div>
 
           <!-- Individual Submissions for THIS Survey -->
