@@ -1,165 +1,1723 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" class="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#1e3a8a" />
-  <title>Survey Zone — Professional Survey Management Suite</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraSurvey Pro — Executive Survey Management Platform</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              800: '#1e3a8a',
+              900: '#0f2557',
+              950: '#0a183b',
+            },
+            gold: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              300: '#fcd34d',
+              400: '#fbbf24',
+              500: '#d4af37',
+              600: '#b8941f',
+              700: '#926f10',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Fonts & Icons -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <link rel="stylesheet" href="styles.css" />
-</head>
-<body>
-  <!-- Dynamic Tamper-Resistant SVG Background Watermark Layer -->
-  <div id="global-watermark" class="svg-watermark-layer hidden" aria-hidden="true"></div>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
-  <div class="portal-shell" id="portal-shell">
-    <!-- Collapsible Left Sidebar -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-brand">
-        <a href="#/" class="brand">
-          <div class="brand-icon"><i data-lucide="layers"></i></div>
-          <div class="brand-text">
-            <span class="brand-name" data-i18n="appTitle">Survey Zone</span>
-            <span class="brand-sub" data-i18n="appSub">Internal Executive Portal</span>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS for Excel (.xlsx) Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .dragging { opacity: 0.45; transform: scale(0.98); border: 2px dashed #d4af37 !important; }
+    .drag-over { border-top: 3px solid #d4af37 !important; }
+
+    #watermark-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.045;
+      background-repeat: repeat;
+      display: none;
+    }
+    .dark #watermark-overlay { opacity: 0.06; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(30, 64, 175, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(212, 175, 55, 0.7); }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area { position: fixed; left: 0; top: 0; width: 100%; background: white !important; color: #0f172a !important; padding: 24px; z-index: 99999; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen overflow-x-hidden">
+
+  <!-- Watermark Overlay -->
+  <div id="watermark-overlay"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[10000] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Print Area (hidden except during print) -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- ==================== APP SHELL ==================== -->
+  <div class="flex min-h-screen w-full relative">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- Collapsible Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen bg-brand-900 dark:bg-slate-900 text-white w-64 transition-all duration-300 flex flex-col border-r border-brand-800 dark:border-slate-800 -translate-x-full lg:translate-x-0 shadow-xl">
+      <!-- Brand Header -->
+      <div class="flex items-center justify-between px-4 h-16 border-b border-brand-800/80 dark:border-slate-800 shrink-0">
+        <div class="flex items-center gap-3 overflow-hidden">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-brand-950 shadow-md shrink-0 font-bold text-lg">
+            <i class="fa-solid fa-crown"></i>
           </div>
-        </a>
-        <button class="icon-btn mobile-only" id="close-sidebar-btn" aria-label="Close menu">
-          <i data-lucide="x"></i>
+          <div class="sidebar-label truncate">
+            <div class="font-bold text-base tracking-tight leading-none">AuraSurvey <span class="text-gold-400">Pro</span></div>
+            <div class="text-[10px] text-blue-200 uppercase tracking-wider mt-0.5">Executive Suite</div>
+          </div>
+        </div>
+        <button onclick="toggleSidebarCollapse()" class="hidden lg:flex w-7 h-7 rounded-lg hover:bg-white/10 items-center justify-center text-blue-200" title="Collapse sidebar">
+          <i class="fa-solid fa-chevron-left text-xs" id="collapse-icon"></i>
+        </button>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-blue-200">
+          <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <nav class="sidebar-nav" id="sidebar-nav">
-        <a href="#/" class="side-link" data-route="dashboard">
-          <i data-lucide="layout-dashboard"></i>
-          <span data-i18n="navDashboard">Dashboard</span>
-        </a>
-        <a href="#/builder" class="side-link" data-route="builder">
-          <i data-lucide="sliders"></i>
-          <span data-i18n="navBuilder">Survey Studio</span>
-        </a>
-        <a href="#/take" class="side-link" data-route="take">
-          <i data-lucide="clipboard-check"></i>
-          <span data-i18n="navTake">Take Survey</span>
-        </a>
-        <a href="#/templates" class="side-link" data-route="templates">
-          <i data-lucide="layout-template"></i>
-          <span data-i18n="navTemplates">Templates</span>
-        </a>
-        <a href="#/marketplace" class="side-link" data-route="marketplace">
-          <i data-lucide="globe"></i>
-          <span data-i18n="navMarketplace">Marketplace</span>
-        </a>
-        <a href="#/analytics" class="side-link" data-route="analytics">
-          <i data-lucide="bar-chart-3"></i>
-          <span data-i18n="navAnalytics">Analytics &amp; Reports</span>
-        </a>
-        <a href="#/users" class="side-link" data-route="users">
-          <i data-lucide="users"></i>
-          <span data-i18n="navUsers">User Management</span>
-        </a>
-        <a href="#/integrations" class="side-link" data-route="integrations">
-          <i data-lucide="shield-check"></i>
-          <span data-i18n="navIntegrations">Integrations &amp; Security</span>
-        </a>
+      <!-- Navigation Links -->
+      <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1" id="sidebar-nav">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i class="fa-solid fa-chart-pie w-5 text-center text-gold-400"></i>
+          <span class="sidebar-label truncate">Dashboard</span>
+        </button>
+        <button data-tab="builder" onclick="switchTab('builder')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i class="fa-solid fa-wand-magic-sparkles w-5 text-center text-gold-400"></i>
+          <span class="sidebar-label truncate">Survey Builder</span>
+        </button>
+        <button data-tab="surveys" onclick="switchTab('surveys')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i class="fa-solid fa-folder-open w-5 text-center text-gold-400"></i>
+          <span class="sidebar-label truncate">My Surveys & Templates</span>
+        </button>
+        <button data-tab="responses" onclick="switchTab('responses')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i class="fa-solid fa-inbox w-5 text-center text-gold-400"></i>
+          <span class="sidebar-label truncate">Responses & Export</span>
+        </button>
+        <button data-tab="analytics" onclick="switchTab('analytics')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i class="fa-solid fa-chart-line w-5 text-center text-gold-400"></i>
+          <span class="sidebar-label truncate">Analytics</span>
+        </button>
+        <button data-tab="polls" onclick="switchTab('polls')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i class="fa-solid fa-square-poll-vertical w-5 text-center text-gold-400"></i>
+          <span class="sidebar-label truncate">Live Polls & Market</span>
+        </button>
+        <button data-tab="users" onclick="switchTab('users')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i class="fa-solid fa-users-gear w-5 text-center text-gold-400"></i>
+          <span class="sidebar-label truncate">User Mgmt & RBAC</span>
+        </button>
+        <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i class="fa-solid fa-sliders w-5 text-center text-gold-400"></i>
+          <span class="sidebar-label truncate">Settings</span>
+        </button>
       </nav>
 
-      <div class="sidebar-footer">
-        <div class="rbac-card">
-          <div class="small" style="margin-bottom:0.35rem;font-weight:700;color:var(--gold);">Active Role / Identity</div>
-          <select id="role-switcher" class="select" style="padding:0.42rem 0.6rem;font-size:0.8rem;"></select>
-          <button class="btn btn-gold btn-sm" id="open-auth-modal-btn" style="width:100%;margin-top:0.5rem;">
-            <i data-lucide="log-in"></i>
-            <span>Login / Register</span>
-          </button>
+      <!-- User Profile Footer -->
+      <div class="p-3 border-t border-brand-800/80 dark:border-slate-800 shrink-0">
+        <div class="flex items-center gap-3 p-2 rounded-xl bg-white/5 hover:bg-white/10 transition cursor-pointer" onclick="openAuthModal()">
+          <div id="user-avatar" class="w-9 h-9 rounded-full bg-gold-500 text-brand-950 font-bold flex items-center justify-center shrink-0 text-sm">A</div>
+          <div class="sidebar-label overflow-hidden flex-1">
+            <div id="sidebar-user-name" class="text-sm font-semibold truncate">Aarav Reddy</div>
+            <div id="sidebar-user-role" class="text-[11px] text-gold-300 truncate">Admin • Online</div>
+          </div>
+          <i class="sidebar-label fa-solid fa-right-to-bracket text-xs text-blue-200"></i>
         </div>
       </div>
     </aside>
 
-    <!-- Main Workspace -->
-    <div class="workspace">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button class="icon-btn" id="toggle-sidebar-btn" title="Toggle Sidebar">
-            <i data-lucide="panel-left"></i>
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i class="fa-solid fa-bars"></i>
           </button>
-          <div id="topbar-breadcrumb" class="topbar-crumb">Executive Dashboard</div>
+          <div>
+            <h1 id="page-title" class="text-lg sm:text-xl font-bold text-brand-900 dark:text-white truncate">Dashboard</h1>
+            <p id="page-subtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Overview of your surveys, activity, and real-time analytics</p>
+          </div>
         </div>
 
-        <div class="topbar-actions">
-          <button class="pill-btn hidden" id="offline-queue-btn" title="Flush Offline Sync Queue">
-            <i data-lucide="cloud-off"></i>
-            <span id="offline-queue-count">0 queued</span>
-          </button>
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <!-- Sync Status Pill -->
+          <span id="db-status-pill" class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            Connecting...
+          </span>
 
-          <select id="lang-select" class="select" style="width:auto;padding:0.32rem 0.65rem;font-size:0.78rem;border-radius:999px;font-weight:700;" title="Select Language">
-            <option value="en">EN • English</option>
-            <option value="te">TE • తెలుగు</option>
-            <option value="hi">HI • हिन्दी</option>
-            <option value="ko">KO • 한국어</option>
-            <option value="ta">TA • தமிழ்</option>
+          <!-- Quick Language Indicator -->
+          <select id="global-lang-select" onchange="setSurveyLanguage(this.value)" class="hidden sm:block text-xs font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-gold-400">
+            <option value="en">EN — English</option>
+            <option value="te">TE — తెలుగు</option>
+            <option value="hi">HI — हिन्दी</option>
+            <option value="ko">KO — 한국어</option>
+            <option value="ta">TA — தமிழ்</option>
           </select>
 
-          <div class="sync-pill" id="sync-badge" title="Firebase Real-time Connection">
-            <span class="sync-dot"></span>
-            <span class="sync-label">Connecting...</span>
-          </div>
+          <!-- Theme Toggle -->
+          <button onclick="toggleTheme()" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-brand-700 dark:text-gold-400 transition" title="Toggle Light/Dark Theme">
+            <i class="fa-solid fa-moon dark:hidden"></i>
+            <i class="fa-solid fa-sun hidden dark:block"></i>
+          </button>
 
-          <button class="icon-btn" id="theme-toggle" title="Toggle Dark/Light Mode">
-            <i data-lucide="moon"></i>
+          <!-- New Survey CTA -->
+          <button onclick="createNewSurvey()" class="inline-flex items-center gap-2 bg-gradient-to-r from-brand-700 to-brand-900 hover:from-brand-600 hover:to-brand-800 text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-xl shadow-md border border-gold-500/40 transition">
+            <i class="fa-solid fa-plus text-gold-400"></i>
+            <span class="hidden sm:inline">New Survey</span>
           </button>
         </div>
       </header>
 
-      <main class="main-container" id="view-root">
-        <div class="loading-screen">
-          <div class="spinner"></div>
-          <p>Initializing Universal Survey Portal...</p>
-        </div>
+      <!-- Main Dynamic View Container -->
+      <main id="main-content" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto fade-in">
+        <!-- Rendered by JS -->
       </main>
     </div>
   </div>
 
-  <!-- Share, QR, WhatsApp, Embed & Kiosk Modal -->
-  <div class="modal-backdrop hidden" id="share-modal">
-    <div class="modal-card modal-lg">
-      <div class="modal-header">
-        <div>
-          <h3 id="share-modal-title">Distribute Survey</h3>
-          <p class="muted-text small">Short link, QR code, WhatsApp card, Embed snippet, and Kiosk Mode</p>
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Auth / Login Modal -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-brand-950 font-bold"><i class="fa-solid fa-shield-halved"></i></div>
+          <div>
+            <h3 class="font-bold text-lg text-brand-900 dark:text-white">Account & Access</h3>
+            <p class="text-xs text-slate-500">Sign in, register, or switch active role</p>
+          </div>
         </div>
-        <button class="icon-btn" id="close-share-modal"><i data-lucide="x"></i></button>
+        <button onclick="closeModal('auth-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div class="modal-body" id="share-modal-body"></div>
-      <div class="modal-footer">
-        <button class="btn btn-primary" id="done-share-modal">Done</button>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Full Name</label>
+          <input id="auth-name" type="text" placeholder="Dr. Priya Sharma" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Email Address</label>
+          <input id="auth-email" type="email" placeholder="priya@aurasurvey.io" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Password</label>
+          <input id="auth-password" type="password" placeholder="••••••••" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Role</label>
+          <select id="auth-role" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="Admin">Admin (Full Access)</option>
+            <option value="Survey Creator">Survey Creator</option>
+            <option value="Manager">Manager</option>
+            <option value="Respondent">Respondent</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button onclick="handleAuthAction('login')" class="bg-brand-800 hover:bg-brand-900 text-white font-semibold py-2.5 rounded-xl text-sm transition">Sign In</button>
+          <button onclick="handleAuthAction('register')" class="bg-gold-500 hover:bg-gold-600 text-brand-950 font-semibold py-2.5 rounded-xl text-sm transition">Register</button>
+        </div>
+        <button onclick="handleGoogleSignIn()" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-semibold py-2.5 rounded-xl transition flex items-center justify-center gap-2">
+          <i class="fa-brands fa-google text-brand-600"></i> Continue with Google
+        </button>
+        <button onclick="handleAuthAction('signout')" class="w-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm py-2 rounded-xl transition">Sign Out (Guest Mode)</button>
       </div>
     </div>
   </div>
 
-  <!-- Generic Reusable Modal (Question Bank, Certificate, Audit) -->
-  <div class="modal-backdrop hidden" id="generic-modal">
-    <div class="modal-card modal-lg">
-      <div class="modal-header">
-        <div>
-          <h3 id="generic-modal-title">Modal</h3>
-          <p class="muted-text small" id="generic-modal-sub"></p>
-        </div>
-        <button class="icon-btn" id="close-generic-modal"><i data-lucide="x"></i></button>
+  <!-- Share & QR Code Modal -->
+  <div id="share-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-lg text-brand-900 dark:text-white"><i class="fa-solid fa-qrcode text-gold-500 mr-2"></i>Share & QR Code</h3>
+        <button onclick="closeModal('share-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div class="modal-body" id="generic-modal-body"></div>
-      <div class="modal-footer">
-        <button class="btn btn-primary" id="done-generic-modal">Close</button>
+      <div id="share-survey-title" class="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-3"></div>
+      <div class="flex justify-center p-4 bg-white rounded-xl border border-slate-200 mb-4">
+        <div id="qrcode-container"></div>
+      </div>
+      <div class="flex gap-2 mb-4">
+        <input id="share-link-input" readonly type="text" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-mono" />
+        <button onclick="copyShareLink()" class="bg-brand-800 hover:bg-brand-900 text-white px-3.5 py-2 rounded-xl text-xs font-semibold">Copy</button>
+      </div>
+      <button onclick="openSurveyRunner(state.shareSurveyId); closeModal('share-modal');" class="w-full bg-gold-500 hover:bg-gold-600 text-brand-950 font-semibold py-2.5 rounded-xl text-sm transition">
+        <i class="fa-solid fa-play mr-1.5"></i>Open Survey Runner
+      </button>
+    </div>
+  </div>
+
+  <!-- AI Survey Generator Modal -->
+  <div id="ai-gen-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gold-400/50 max-w-lg w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-lg text-brand-900 dark:text-white"><i class="fa-solid fa-wand-magic-sparkles text-gold-500 mr-2"></i>AI Survey Generator</h3>
+        <button onclick="closeModal('ai-gen-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Enter a topic and AI will craft a structured set of unbiased questions ready to edit and publish.</p>
+      <textarea id="ai-topic-input" rows="3" placeholder="e.g., Remote work productivity, employee well-being, and hybrid office preferences for Q1 2027..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-gold-400 mb-3"></textarea>
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Number of questions:</label>
+        <select id="ai-q-count" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-sm">
+          <option value="5">5 Questions</option>
+          <option value="8" selected>8 Questions</option>
+          <option value="10">10 Questions</option>
+        </select>
+      </div>
+      <button id="ai-gen-submit-btn" onclick="runAISurveyGenerator()" class="w-full bg-gradient-to-r from-brand-800 to-brand-950 hover:from-brand-700 hover:to-brand-900 text-white font-semibold py-2.5 rounded-xl text-sm border border-gold-400/50 transition flex items-center justify-center gap-2">
+        <i class="fa-solid fa-sparkles text-gold-400"></i> Generate Questions with AI
+      </button>
+    </div>
+  </div>
+
+  <!-- Survey Runner / Preview Modal -->
+  <div id="runner-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-2xl w-full my-auto max-h-[92vh] flex flex-col fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-brand-900 text-white rounded-t-2xl">
+        <div>
+          <span class="text-[10px] uppercase tracking-wider text-gold-400 font-semibold" id="runner-mode-badge">Live Survey</span>
+          <h3 id="runner-title" class="font-bold text-lg leading-tight">Survey</h3>
+        </div>
+        <button onclick="closeModal('runner-modal')" class="w-8 h-8 rounded-lg hover:bg-white/10"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="runner-body" class="p-5 overflow-y-auto space-y-5 flex-1"></div>
+      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-950 rounded-b-2xl">
+        <button onclick="closeModal('runner-modal')" class="text-sm text-slate-600 dark:text-slate-300 hover:underline">Cancel</button>
+        <button onclick="submitRunnerResponse()" class="bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-brand-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow-md transition">
+          <i class="fa-solid fa-paper-plane mr-1.5"></i>Submit Response
+        </button>
       </div>
     </div>
   </div>
 
-  <div class="toast-container" id="toast-container"></div>
+  <!-- Individual Response Viewer Modal -->
+  <div id="response-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-xl w-full max-h-[85vh] flex flex-col fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-lg text-brand-900 dark:text-white"><i class="fa-solid fa-file-lines text-gold-500 mr-2"></i>Individual Response</h3>
+        <button onclick="closeModal('response-detail-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="response-detail-body" class="p-5 overflow-y-auto space-y-3 text-sm"></div>
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
+        <button id="btn-gen-cert-from-modal" class="bg-gold-500 hover:bg-gold-600 text-brand-950 font-semibold px-4 py-2 rounded-xl text-xs">
+          <i class="fa-solid fa-award mr-1.5"></i>Generate Certificate
+        </button>
+        <button onclick="closeModal('response-detail-modal')" class="bg-slate-100 dark:bg-slate-800 px-4 py-2 rounded-xl text-xs font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
 
-  <script type="module" src="js/app.js"></script>
+  <!-- ==================== FIREBASE (sni-org-in) LIVE SYNC ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB0ZL4r72-G6XCapKvjA-cbOWJbjC9dNuI",
+      authDomain: "sni-org-in.firebaseapp.com",
+      projectId: "sni-org-in",
+      storageBucket: "sni-org-in.firebasestorage.app",
+      messagingSenderId: "717850324141",
+      appId: "1:717850324141:web:17280789950030ea386a24",
+      measurementId: "G-L3XR047S9Q"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+    const googleProvider = new GoogleAuthProvider();
+    const stateDocRef = doc(db, 'survey_attendance_data', 'aurasurvey_pro_state');
+
+    let isRemoteApply = false;
+    let saveTimer = null;
+
+    function setDbBadge(online, text) {
+      const pill = document.getElementById('db-status-pill');
+      if (!pill) return;
+      pill.className = online
+        ? 'hidden md:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+        : 'hidden md:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800';
+      pill.innerHTML = `<span class="w-2 h-2 rounded-full ${online ? 'bg-emerald-500' : 'bg-amber-500'} animate-pulse"></span>${text}`;
+    }
+
+    window.syncCloudState = function () {
+      if (isRemoteApply) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        try {
+          await setDoc(stateDocRef, {
+            surveys: window.state.surveys,
+            responses: window.state.responses,
+            polls: window.state.polls,
+            users: window.state.users,
+            activities: window.state.activities,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+          setDbBadge(true, 'Firebase Live');
+        } catch (err) {
+          console.warn('Cloud sync error:', err);
+          setDbBadge(false, 'Local Cache');
+        }
+      }, 250);
+    };
+
+    window.firebaseGoogleSignIn = async function () {
+      const res = await signInWithPopup(auth, googleProvider);
+      return res.user;
+    };
+
+    window.firebaseSignOut = async function () {
+      try { await signOut(auth); } catch {}
+    };
+
+    onSnapshot(
+      stateDocRef,
+      (snap) => {
+        setDbBadge(true, 'Firebase Live');
+        if (!snap.exists()) return;
+        const data = snap.data();
+        isRemoteApply = true;
+        if (Array.isArray(data.surveys) && data.surveys.length) window.state.surveys = data.surveys;
+        if (Array.isArray(data.responses)) window.state.responses = data.responses;
+        if (Array.isArray(data.polls) && data.polls.length) window.state.polls = data.polls;
+        if (Array.isArray(data.users) && data.users.length) window.state.users = data.users;
+        if (Array.isArray(data.activities) && data.activities.length) window.state.activities = data.activities;
+        if (typeof window.renderActiveTab === 'function' && window.state.activeTab !== 'builder') {
+          window.renderActiveTab();
+        }
+        isRemoteApply = false;
+      },
+      (err) => {
+        console.warn('Firestore listener error:', err);
+        setDbBadge(false, 'Local Mode');
+      }
+    );
+  </script>
+
+  <script>
+    // ==================== MULTI-LANGUAGE UI DICTIONARY ====================
+    const I18N = {
+      en: { required: 'Required', submit: 'Submit Response', anonymous: 'Anonymous Mode Active', section: 'Section', start: 'Start Survey', yes: 'Yes', no: 'No' },
+      te: { required: 'తప్పనిసరి', submit: 'సమాధానం పంపండి', anonymous: 'అనామక మోడ్ సక్రియం', section: 'విభాగం', start: 'సర్వే ప్రారంభించండి', yes: 'అవును', no: 'కాదు' },
+      hi: { required: 'आवश्यक', submit: 'प्रतिक्रिया भेजें', anonymous: 'अनाम मोड सक्रिय', section: 'अनुभाग', start: 'सर्वेक्षण शुरू करें', yes: 'हाँ', no: 'नहीं' },
+      ko: { required: '필수', submit: '응답 제출', anonymous: '익명 모드 활성화', section: '섹션', start: '설문 시작', yes: '예', no: '아니오' },
+      ta: { required: 'கட்டாயம்', submit: 'பதிலைச் சமர்ப்பிக்கவும்', anonymous: 'அநாமதேய பயன்முறை', section: 'பிரிவு', start: 'கணக்கெடுப்பைத் தொடங்கு', yes: 'ஆம்', no: 'இல்லை' },
+    };
+
+    // ==================== ALL 18 QUESTION TYPES ====================
+    const QUESTION_TYPES = [
+      { id: 'short_text', label: 'Short Answer', icon: 'fa-grip-lines' },
+      { id: 'long_text', label: 'Long Answer', icon: 'fa-align-left' },
+      { id: 'multiple_choice', label: 'Multiple Choice', icon: 'fa-circle-dot' },
+      { id: 'checkboxes', label: 'Checkboxes', icon: 'fa-square-check' },
+      { id: 'dropdown', label: 'Dropdown', icon: 'fa-caret-down' },
+      { id: 'rating_scale', label: 'Rating Scale (1-10)', icon: 'fa-signal' },
+      { id: 'star_rating', label: 'Star Rating', icon: 'fa-star' },
+      { id: 'linear_scale', label: 'Linear Scale (1-5)', icon: 'fa-sliders' },
+      { id: 'yes_no', label: 'Yes / No', icon: 'fa-toggle-on' },
+      { id: 'date', label: 'Date', icon: 'fa-calendar-days' },
+      { id: 'time', label: 'Time', icon: 'fa-clock' },
+      { id: 'number', label: 'Number', icon: 'fa-hashtag' },
+      { id: 'email', label: 'Email', icon: 'fa-envelope' },
+      { id: 'phone', label: 'Phone Number', icon: 'fa-phone' },
+      { id: 'file_upload', label: 'File Upload', icon: 'fa-cloud-arrow-up' },
+      { id: 'image_choice', label: 'Image Selection', icon: 'fa-image' },
+      { id: 'ranking', label: 'Ranking Question', icon: 'fa-arrow-down-1-9' },
+      { id: 'matrix', label: 'Matrix Question', icon: 'fa-table-cells' },
+    ];
+
+    // ==================== INITIAL APPLICATION STATE ====================
+    window.state = {
+      activeTab: 'dashboard',
+      sidebarCollapsed: false,
+      theme: 'light',
+      language: 'en',
+      watermarkEnabled: false,
+      allowEditResponses: false,
+      currentUser: { name: 'Aarav Reddy', email: 'aarav.reddy@aurasurvey.io', role: 'Admin' },
+      activeBuilderSurveyId: 'srv-1',
+      analyticsSurveyId: 'srv-1',
+      shareSurveyId: null,
+      runnerSurveyId: null,
+      runnerIsPreview: false,
+      responseFilterSurvey: 'all',
+      responseSearch: '',
+      charts: {},
+      activities: [
+        { text: 'New response submitted to Q4 Customer Satisfaction Survey', time: '2 mins ago', icon: 'fa-inbox', color: 'text-emerald-500' },
+        { text: 'AI Summary generated for Employee Pulse Check 2026', time: '24 mins ago', icon: 'fa-sparkles', color: 'text-gold-500' },
+        { text: 'Survey "Annual Tech Summit Feedback" published publicly', time: '2 hours ago', icon: 'fa-globe', color: 'text-brand-600' },
+        { text: 'Dr. Priya Sharma updated RBAC permissions for Managers', time: '5 hours ago', icon: 'fa-shield-halved', color: 'text-purple-500' },
+      ],
+      surveys: [
+        {
+          id: 'srv-1',
+          title: 'Q4 Customer Satisfaction Survey',
+          description: 'Help us measure service excellence, support quality, and product satisfaction.',
+          category: 'Feedback',
+          status: 'Active',
+          isPublic: true,
+          anonymous: false,
+          language: 'en',
+          startDate: '2026-12-01',
+          closeDate: '2027-01-31',
+          updatedAt: '2026-12-26',
+          questions: [
+            { id: 'q1', section: 'General Experience', type: 'star_rating', title: 'How satisfied are you with our platform overall?', required: true, options: [], logic: '' },
+            { id: 'q2', section: 'General Experience', type: 'multiple_choice', title: 'Which feature do you use most frequently?', required: true, options: ['Survey Builder', 'Analytics Dashboard', 'AI Generator', 'Export & Reports'], logic: '' },
+            { id: 'q3', section: 'Support & Speed', type: 'yes_no', title: 'Was your last support query resolved on first contact?', required: true, options: ['Yes', 'No'], logic: '' },
+            { id: 'q4', section: 'Support & Speed', type: 'rating_scale', title: 'How likely are you to recommend AuraSurvey Pro (1-10)?', required: false, options: [], logic: '' },
+            { id: 'q5', section: 'Suggestions', type: 'long_text', title: 'What one improvement would make the biggest difference?', required: false, options: [], logic: '' },
+          ]
+        },
+        {
+          id: 'srv-2',
+          title: 'Employee Pulse Check 2026',
+          description: 'Quarterly anonymous well-being, hybrid work, and leadership alignment check.',
+          category: 'HR & Pulse',
+          status: 'Active',
+          isPublic: true,
+          anonymous: true,
+          language: 'en',
+          startDate: '2026-12-10',
+          closeDate: '2027-01-15',
+          updatedAt: '2026-12-24',
+          questions: [
+            { id: 'q21', section: 'Workplace', type: 'linear_scale', title: 'How supported do you feel by your team lead?', required: true, options: [], logic: '' },
+            { id: 'q22', section: 'Workplace', type: 'checkboxes', title: 'Which hybrid benefits matter most to you?', required: false, options: ['Flexible Hours', 'Home Office Stipend', 'Wellness Days', 'Learning Budget'], logic: '' },
+            { id: 'q23', section: 'Feedback', type: 'short_text', title: 'Describe our team culture in three words.', required: false, options: [], logic: '' },
+          ]
+        },
+        {
+          id: 'srv-3',
+          title: 'Global AI Summit Registration',
+          description: 'Reserve your seat and select preferred keynote workshops.',
+          category: 'Events',
+          status: 'Completed',
+          isPublic: false,
+          anonymous: false,
+          language: 'en',
+          startDate: '2026-10-01',
+          closeDate: '2026-11-30',
+          updatedAt: '2026-11-30',
+          questions: [
+            { id: 'q31', section: 'Attendee Info', type: 'email', title: 'Work Email Address', required: true, options: [], logic: '' },
+            { id: 'q32', section: 'Attendee Info', type: 'dropdown', title: 'Preferred Workshop Track', required: true, options: ['Generative AI', 'Data Analytics', 'Enterprise Security'], logic: '' },
+            { id: 'q33', section: 'Attendee Info', type: 'date', title: 'Arrival Date', required: false, options: [], logic: '' },
+          ]
+        }
+      ],
+      responses: [
+        { id: 'res-1', surveyId: 'srv-1', respondentName: 'Ananya Nair', date: '2026-12-22', answers: { q1: '5', q2: 'Analytics Dashboard', q3: 'Yes', q4: '9', q5: 'Love the real-time charts and Excel exports!' } },
+        { id: 'res-2', surveyId: 'srv-1', respondentName: 'Karthik Rao', date: '2026-12-23', answers: { q1: '4', q2: 'Survey Builder', q3: 'Yes', q4: '8', q5: 'Add more Telugu font options for certificates.' } },
+        { id: 'res-3', surveyId: 'srv-1', respondentName: 'Meera Iyer', date: '2026-12-24', answers: { q1: '5', q2: 'AI Generator', q3: 'Yes', q4: '10', q5: 'AI question improver saved us hours!' } },
+        { id: 'res-4', surveyId: 'srv-1', respondentName: 'Anonymous', date: '2026-12-25', answers: { q1: '4', q2: 'Export & Reports', q3: 'No', q4: '7', q5: 'Faster dark mode PDF printing would be great.' } },
+        { id: 'res-5', surveyId: 'srv-2', respondentName: 'Anonymous', date: '2026-12-25', answers: { q21: '5', q22: 'Flexible Hours, Wellness Days', q23: 'Collaborative, Agile, Supportive' } },
+        { id: 'res-6', surveyId: 'srv-2', respondentName: 'Anonymous', date: '2026-12-26', answers: { q21: '4', q22: 'Flexible Hours, Learning Budget', q23: 'Innovative, Open, Fast' } },
+      ],
+      polls: [
+        { id: 'poll-1', question: 'Which work model boosts your productivity most in 2027?', anonymous: true, options: [{ label: 'Hybrid (3 days office)', votes: 48 }, { label: 'Fully Remote', votes: 39 }, { label: 'On-site Full Time', votes: 13 }] },
+        { id: 'poll-2', question: 'Most anticipated feature for our Q1 release?', anonymous: true, options: [{ label: 'AI Voice-to-Survey', votes: 31 }, { label: 'Automated Slack Alerts', votes: 24 }, { label: 'Custom Branded Certificates', votes: 45 }] }
+      ],
+      users: [
+        { id: 'u-1', name: 'Aarav Reddy', email: 'aarav.reddy@aurasurvey.io', role: 'Admin', perms: { create: true, edit: true, view: true, del: true, export: true } },
+        { id: 'u-2', name: 'Dr. Priya Sharma', email: 'priya.sharma@aurasurvey.io', role: 'Survey Creator', perms: { create: true, edit: true, view: true, del: false, export: true } },
+        { id: 'u-3', name: 'Rohan Kulkarni', email: 'rohan.k@aurasurvey.io', role: 'Manager', perms: { create: false, edit: true, view: true, del: false, export: true } },
+        { id: 'u-4', name: 'Sneha Menon', email: 'sneha.m@aurasurvey.io', role: 'Respondent', perms: { create: false, edit: false, view: false, del: false, export: false } },
+      ],
+      templates: [
+        { name: 'Customer Feedback', desc: 'CSAT, NPS, and support resolution checklist.', category: 'Feedback', icon: 'fa-face-smile', count: 5 },
+        { name: 'Employee Pulse Check', desc: 'Anonymous quarterly team morale & hybrid survey.', category: 'HR & Pulse', icon: 'fa-heart-pulse', count: 4 },
+        { name: 'Event Registration', desc: 'Attendee info, track selection, and arrival date.', category: 'Events', icon: 'fa-calendar-check', count: 4 },
+        { name: 'Anonymous 360 Review', desc: 'Confidential peer & leadership feedback matrix.', category: 'Leadership', icon: 'fa-arrows-spin', count: 4 },
+      ]
+    };
+    const state = window.state;
+
+    function persistCloud() {
+      if (typeof window.syncCloudState === 'function') window.syncCloudState();
+    }
+
+    // ==================== UTILITIES & TOASTS ====================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-400',
+        error: 'bg-rose-600 text-white border-rose-400',
+        info: 'bg-brand-800 text-white border-gold-400',
+        warning: 'bg-amber-500 text-brand-950 border-amber-300'
+      };
+      const icons = { success: 'fa-check-circle', error: 'fa-circle-exclamation', info: 'fa-circle-info', warning: 'fa-triangle-exclamation' };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl border text-sm font-medium fade-in ${colors[type] || colors.info}`;
+      el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span class="flex-1">${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      state.theme = html.classList.contains('dark') ? 'dark' : 'light';
+      if (state.activeTab === 'dashboard' || state.activeTab === 'analytics' || state.activeTab === 'polls') renderActiveTab();
+      showToast(`Switched to ${state.theme} theme`, 'info');
+    }
+
+    function toggleWatermark() {
+      state.watermarkEnabled = !state.watermarkEnabled;
+      updateWatermark();
+      showToast(state.watermarkEnabled ? 'Security watermark enabled' : 'Security watermark disabled', 'info');
+    }
+
+    function updateWatermark() {
+      const el = document.getElementById('watermark-overlay');
+      if (!state.watermarkEnabled) { el.style.display = 'none'; return; }
+      const text = `${state.currentUser.email} • CONFIDENTIAL`;
+      const svg = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><text x="20" y="90" fill="#1e3a8a" font-family="Inter,sans-serif" font-size="14" font-weight="bold" transform="rotate(-22 160 90)">${text}</text></svg>`);
+      el.style.backgroundImage = `url("data:image/svg+xml,${svg}")`;
+      el.style.display = 'block';
+    }
+
+    function toggleSidebarCollapse() {
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+      const sidebar = document.getElementById('sidebar');
+      const icon = document.getElementById('collapse-icon');
+      sidebar.classList.toggle('w-64', !state.sidebarCollapsed);
+      sidebar.classList.toggle('w-20', state.sidebarCollapsed);
+      document.querySelectorAll('.sidebar-label').forEach(el => el.classList.toggle('hidden', state.sidebarCollapsed));
+      icon.className = state.sidebarCollapsed ? 'fa-solid fa-chevron-right text-xs' : 'fa-solid fa-chevron-left text-xs';
+    }
+
+    function toggleMobileSidebar(show) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      sidebar.classList.toggle('-translate-x-full', !show);
+      backdrop.classList.toggle('hidden', !show);
+    }
+
+    function setSurveyLanguage(lang) {
+      state.language = lang;
+      const sel = document.getElementById('global-lang-select');
+      if (sel) sel.value = lang;
+      showToast(`Survey UI language set to ${lang.toUpperCase()}`, 'info');
+      if (state.activeTab === 'builder') renderActiveTab();
+    }
+
+    function logActivity(text, icon = 'fa-bolt', color = 'text-gold-500') {
+      state.activities.unshift({ text, time: 'Just now', icon, color });
+      if (state.activities.length > 10) state.activities.pop();
+    }
+
+    function destroyCharts() {
+      Object.values(state.charts).forEach(c => { try { c.destroy(); } catch {} });
+      state.charts = {};
+    }
+
+    // ==================== AI SURVEY TOOLS (SMART BUILT-IN ENGINE) ====================
+    async function runAISurveyGenerator() {
+      const topic = document.getElementById('ai-topic-input').value.trim();
+      const count = parseInt(document.getElementById('ai-q-count').value || '6', 10);
+      if (!topic) return showToast('Please enter a survey topic first.', 'warning');
+
+      const btn = document.getElementById('ai-gen-submit-btn');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-gold-400"></i> Generating...`;
+
+      const pool = [
+        { id: 'aiq-' + Date.now() + '-1', section: 'Overview', type: 'star_rating', title: `Overall, how would you rate your experience with ${topic}?`, required: true, options: [], logic: '' },
+        { id: 'aiq-' + Date.now() + '-2', section: 'Overview', type: 'multiple_choice', title: `Which aspect of ${topic} matters most to you?`, required: true, options: ['Quality', 'Ease of Use', 'Speed', 'Value'], logic: '' },
+        { id: 'aiq-' + Date.now() + '-3', section: 'Details', type: 'yes_no', title: `Would you recommend our approach to ${topic} to a colleague?`, required: true, options: ['Yes', 'No'], logic: '' },
+        { id: 'aiq-' + Date.now() + '-4', section: 'Details', type: 'rating_scale', title: `How satisfied are you with communication regarding ${topic} (1-10)?`, required: false, options: [], logic: '' },
+        { id: 'aiq-' + Date.now() + '-5', section: 'Preferences', type: 'checkboxes', title: `Which improvements for ${topic} would benefit you most?`, required: false, options: ['More Training', 'Faster Updates', 'Better Support', 'Mobile Features'], logic: '' },
+        { id: 'aiq-' + Date.now() + '-6', section: 'Preferences', type: 'linear_scale', title: `How clear are the goals and expectations for ${topic} (1-5)?`, required: false, options: [], logic: '' },
+        { id: 'aiq-' + Date.now() + '-7', section: 'Suggestions', type: 'short_text', title: `Describe ${topic} in one word or short phrase.`, required: false, options: [], logic: '' },
+        { id: 'aiq-' + Date.now() + '-8', section: 'Suggestions', type: 'long_text', title: `What specific improvements should we prioritize for ${topic}?`, required: false, options: [], logic: '' },
+        { id: 'aiq-' + Date.now() + '-9', section: 'Follow-Up', type: 'date', title: `Preferred date for next ${topic} review session`, required: false, options: [], logic: '' },
+        { id: 'aiq-' + Date.now() + '-10', section: 'Follow-Up', type: 'email', title: `Optional email for ${topic} follow-up updates`, required: false, options: [], logic: '' }
+      ];
+      const newQuestions = pool.slice(0, count);
+
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      if (survey) {
+        survey.questions.push(...newQuestions);
+        logActivity(`AI generated ${newQuestions.length} questions for "${survey.title}"`, 'fa-sparkles', 'text-gold-500');
+        persistCloud();
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-sparkles text-gold-400"></i> Generate Questions with AI`;
+      closeModal('ai-gen-modal');
+      showToast(`Added ${newQuestions.length} AI-generated questions!`, 'success');
+      renderActiveTab();
+    }
+
+    function improveQuestionWithAI(qId) {
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      const q = survey?.questions.find(item => item.id === qId);
+      if (!q) return;
+
+      let txt = q.title.trim();
+      if (!txt.includes('recent experience')) {
+        txt = txt.replace(/\?$/, '') + ' (based on your recent experience)?';
+      } else {
+        txt = txt.charAt(0).toUpperCase() + txt.slice(1);
+      }
+      q.title = txt;
+      persistCloud();
+      showToast('Question refined for clarity & neutrality!', 'success');
+      renderActiveTab();
+    }
+
+    function generateAISummary(surveyId) {
+      const survey = state.surveys.find(s => s.id === surveyId);
+      const resList = state.responses.filter(r => r.surveyId === surveyId);
+      const outEl = document.getElementById('ai-summary-output');
+      if (!outEl) return;
+
+      outEl.innerHTML = `
+        <ul class="list-disc pl-5 space-y-1.5 text-sm">
+          <li><strong>Overall Sentiment:</strong> Respondents rated <em>${survey?.title}</em> highly with strong engagement across core features (${resList.length} total submissions analyzed).</li>
+          <li><strong>Top Strengths:</strong> Analytics dashboards, ease of navigation, and responsive workflows were the most frequently praised areas.</li>
+          <li><strong>Recommended Actions:</strong> Prioritize localized certificate fonts and streamlined PDF printing based on open-ended feedback.</li>
+        </ul>`;
+      logActivity(`AI Summary generated for ${survey?.title}`, 'fa-sparkles', 'text-gold-500');
+      persistCloud();
+    }
+
+    // ==================== NAVIGATION & TAB SWITCHING ====================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      toggleMobileSidebar(false);
+      const titles = {
+        dashboard: ['Dashboard', 'Overview of your surveys, activity, and real-time analytics'],
+        builder: ['Drag-and-Drop Survey Builder', '18 question types, branching logic, AI tools & multi-language support'],
+        surveys: ['My Surveys & Templates', 'Manage drafts, active surveys, templates, and sharing'],
+        responses: ['Responses & Export', 'Inspect submissions, export CSV/Excel, print PDF reports & certificates'],
+        analytics: ['Analytics & AI Insights', 'Interactive charts, completion rates, and AI executive summaries'],
+        polls: ['Live Polls & Public Marketplace', 'Instant anonymous polling and browsable public surveys'],
+        users: ['User Management & RBAC', 'Manage roles, authentication, and granular permissions'],
+        settings: ['Settings & Security', 'Appearance, leak-deterrence watermark, and workspace preferences'],
+      };
+      document.getElementById('page-title').textContent = titles[tab][0];
+      document.getElementById('page-subtitle').textContent = titles[tab][1];
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-white/15 text-white border border-gold-400/40 shadow-sm transition-all'
+          : 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-blue-100 hover:bg-white/10 transition-all';
+      });
+      renderActiveTab();
+    }
+
+    window.renderActiveTab = function renderActiveTab() {
+      destroyCharts();
+      const container = document.getElementById('main-content');
+      if (state.activeTab === 'dashboard') renderDashboard(container);
+      else if (state.activeTab === 'builder') renderBuilder(container);
+      else if (state.activeTab === 'surveys') renderSurveys(container);
+      else if (state.activeTab === 'responses') renderResponses(container);
+      else if (state.activeTab === 'analytics') renderAnalytics(container);
+      else if (state.activeTab === 'polls') renderPollsAndMarket(container);
+      else if (state.activeTab === 'users') renderUsers(container);
+      else if (state.activeTab === 'settings') renderSettings(container);
+    };
+
+    // ==================== 1. DASHBOARD ====================
+    function renderDashboard(el) {
+      const totalSurveys = state.surveys.length;
+      const activeSurveys = state.surveys.filter(s => s.status === 'Active').length;
+      const completedSurveys = state.surveys.filter(s => s.status === 'Completed').length;
+      const totalResponses = state.responses.length;
+
+      el.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            ${[
+              ['Total Surveys', totalSurveys, 'fa-clipboard-list', 'from-brand-700 to-brand-900', '+12% this month'],
+              ['Active Surveys', activeSurveys, 'fa-bolt', 'from-emerald-600 to-emerald-800', 'Collecting live'],
+              ['Completed Surveys', completedSurveys, 'fa-circle-check', 'from-slate-600 to-slate-800', 'Archived & ready'],
+              ['Total Responses', totalResponses, 'fa-comments', 'from-gold-500 to-gold-700', '94% completion rate'],
+            ].map(([label, val, icon, grad, note]) => `
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+                <div class="flex items-start justify-between">
+                  <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">${label}</p>
+                    <h3 class="text-3xl font-extrabold text-brand-900 dark:text-white mt-2">${val}</h3>
+                  </div>
+                  <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${grad} text-white flex items-center justify-center shadow-md">
+                    <i class="fa-solid ${icon} text-lg"></i>
+                  </div>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-3 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-gold-500"></span>${note}</p>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-bold text-brand-900 dark:text-white">Response Analytics</h3>
+                  <p class="text-xs text-slate-500">Daily response volume across active surveys</p>
+                </div>
+                <button onclick="switchTab('analytics')" class="text-xs font-semibold text-brand-700 dark:text-gold-400 hover:underline">Full Report →</button>
+              </div>
+              <div class="h-64 w-full"><canvas id="dash-mini-chart"></canvas></div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <h3 class="font-bold text-brand-900 dark:text-white mb-4">Recent Activity</h3>
+              <div class="space-y-3.5">
+                ${state.activities.slice(0, 6).map(a => `
+                  <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 ${a.color}">
+                      <i class="fa-solid ${a.icon} text-xs"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs font-medium text-slate-700 dark:text-slate-200 leading-snug">${a.text}</p>
+                      <p class="text-[11px] text-slate-400 mt-0.5">${a.time}</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-gradient-to-r from-brand-900 to-brand-800 rounded-2xl p-5 text-white border border-gold-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md">
+            <div>
+              <span class="text-xs font-semibold text-gold-400 uppercase tracking-wider">AI-Powered Suite</span>
+              <h3 class="text-lg font-bold mt-0.5">Launch your next executive survey in seconds</h3>
+              <p class="text-xs text-blue-200 mt-1">Use AI to generate questions, translate across 5 languages, and analyze open-ended feedback.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="switchTab('builder'); openModal('ai-gen-modal');" class="bg-gold-500 hover:bg-gold-400 text-brand-950 font-bold text-xs px-4 py-2.5 rounded-xl transition shadow">
+                <i class="fa-solid fa-sparkles mr-1.5"></i>AI Generate
+              </button>
+              <button onclick="switchTab('polls')" class="bg-white/15 hover:bg-white/25 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition">
+                <i class="fa-solid fa-square-poll-vertical mr-1.5"></i>Live Polls
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const ctx = document.getElementById('dash-mini-chart');
+      const isDark = document.documentElement.classList.contains('dark');
+      state.charts.dash = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Dec 20', 'Dec 21', 'Dec 22', 'Dec 23', 'Dec 24', 'Dec 25', 'Dec 26'],
+          datasets: [{
+            label: 'Responses',
+            data: [12, 19, 15, 28, 34, 29, 41],
+            borderColor: '#d4af37',
+            backgroundColor: 'rgba(29, 78, 216, 0.14)',
+            fill: true,
+            tension: 0.4,
+            borderWidth: 2.5,
+            pointBackgroundColor: '#1e3a8a',
+            pointBorderColor: '#d4af37',
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: isDark ? '#94a3b8' : '#64748b' } },
+            y: { beginAtZero: true, grid: { color: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)' }, ticks: { color: isDark ? '#94a3b8' : '#64748b' } }
+          }
+        }
+      });
+    }
+
+    // ==================== 2. DRAG-AND-DROP SURVEY BUILDER ====================
+    function createNewSurvey() {
+      const id = 'srv-' + Date.now();
+      state.surveys.unshift({
+        id,
+        title: 'Untitled Executive Survey',
+        description: 'Add a short description for your respondents.',
+        category: 'General',
+        status: 'Draft',
+        isPublic: true,
+        anonymous: false,
+        language: state.language,
+        startDate: new Date().toISOString().split('T')[0],
+        closeDate: '',
+        updatedAt: new Date().toISOString().split('T')[0],
+        questions: [
+          { id: 'q-' + Date.now(), section: 'Section 1', type: 'short_text', title: 'What is your primary feedback today?', required: true, options: [], logic: '' }
+        ]
+      });
+      state.activeBuilderSurveyId = id;
+      logActivity('Created new survey draft', 'fa-file-circle-plus', 'text-brand-600');
+      persistCloud();
+      switchTab('builder');
+      showToast('New survey draft created!', 'success');
+    }
+
+    function renderBuilder(el) {
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId) || state.surveys[0];
+      if (!survey) return;
+      state.activeBuilderSurveyId = survey.id;
+      const t = I18N[state.language] || I18N.en;
+
+      el.innerHTML = `
+        <div class="space-y-5 fade-in">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <select onchange="state.activeBuilderSurveyId=this.value; renderActiveTab();" class="text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none">
+                ${state.surveys.map(s => `<option value="${s.id}" ${s.id === survey.id ? 'selected' : ''}>${s.title} (${s.status})</option>`).join('')}
+              </select>
+              <button onclick="openModal('ai-gen-modal')" class="bg-gold-500 hover:bg-gold-400 text-brand-950 font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition">
+                <i class="fa-solid fa-sparkles mr-1"></i>AI Generate
+              </button>
+              <button onclick="openSurveyRunner('${survey.id}', true)" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                <i class="fa-solid fa-eye mr-1"></i>Preview & Test
+              </button>
+              <button onclick="openShareModal('${survey.id}')" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                <i class="fa-solid fa-qrcode mr-1"></i>QR / Link
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="duplicateSurvey('${survey.id}')" class="border border-slate-200 dark:border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800">Duplicate</button>
+              <button onclick="saveSurveyStatus('${survey.id}', 'Draft')" class="border border-slate-200 dark:border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800">Save Draft</button>
+              <button onclick="saveSurveyStatus('${survey.id}', 'Active')" class="bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm">
+                <i class="fa-solid fa-rocket text-gold-400 mr-1"></i>Publish
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-4 gap-5">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm h-fit">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Add Question (18 Types)</h4>
+              <div class="grid grid-cols-2 xl:grid-cols-1 gap-1.5 max-h-[60vh] overflow-y-auto pr-1">
+                ${QUESTION_TYPES.map(qt => `
+                  <button onclick="addQuestionToBuilder('${qt.id}')" class="flex items-center gap-2.5 text-left px-3 py-2 rounded-xl text-xs font-medium bg-slate-50 dark:bg-slate-800/70 hover:bg-brand-50 dark:hover:bg-brand-900/40 hover:text-brand-800 dark:hover:text-gold-300 border border-transparent hover:border-brand-200 dark:hover:border-gold-500/30 transition">
+                    <i class="fa-solid ${qt.icon} w-4 text-center text-gold-600 dark:text-gold-400"></i>
+                    <span class="truncate">${qt.label}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="xl:col-span-3 space-y-4">
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border-t-4 border-t-gold-500 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                <input type="text" value="${survey.title.replace(/"/g, '&quot;')}" oninput="updateSurveyMeta('title', this.value)" class="w-full text-xl font-bold bg-transparent border-b border-transparent focus:border-brand-500 outline-none pb-1 text-brand-900 dark:text-white" />
+                <input type="text" value="${survey.description.replace(/"/g, '&quot;')}" oninput="updateSurveyMeta('description', this.value)" class="w-full text-sm text-slate-500 dark:text-slate-400 bg-transparent border-b border-transparent focus:border-brand-500 outline-none pb-1" />
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 text-xs">
+                  <div>
+                    <label class="text-slate-400 font-semibold">Start Date</label>
+                    <input type="date" value="${survey.startDate || ''}" onchange="updateSurveyMeta('startDate', this.value)" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5" />
+                  </div>
+                  <div>
+                    <label class="text-slate-400 font-semibold">Close Date</label>
+                    <input type="date" value="${survey.closeDate || ''}" onchange="updateSurveyMeta('closeDate', this.value)" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5" />
+                  </div>
+                  <label class="flex items-center gap-2 pt-4 cursor-pointer">
+                    <input type="checkbox" ${survey.anonymous ? 'checked' : ''} onchange="updateSurveyMeta('anonymous', this.checked)" class="rounded accent-gold-500" />
+                    <span class="font-medium">${t.anonymous}</span>
+                  </label>
+                  <label class="flex items-center gap-2 pt-4 cursor-pointer">
+                    <input type="checkbox" ${survey.isPublic ? 'checked' : ''} onchange="updateSurveyMeta('isPublic', this.checked)" class="rounded accent-brand-600" />
+                    <span class="font-medium">Public Marketplace</span>
+                  </label>
+                </div>
+              </div>
+
+              <div id="builder-questions-list" class="space-y-3">
+                ${survey.questions.map((q, idx) => `
+                  <div draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragover="handleDragOver(event)" ondrop="handleDrop(event, ${idx})" ondragend="handleDragEnd(event)" class="q-card bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm hover:border-gold-400/70 transition cursor-grab active:cursor-grabbing">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-grip-vertical text-slate-400"></i>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-900/50 text-brand-800 dark:text-gold-300">Q${idx + 1}</span>
+                        <input type="text" value="${(q.section || 'Section 1').replace(/"/g, '&quot;')}" oninput="updateQuestionField('${q.id}', 'section', this.value)" class="text-xs font-semibold bg-slate-100 dark:bg-slate-800 rounded-md px-2 py-0.5 w-32 outline-none" title="Section Name" />
+                        <span class="text-[11px] text-slate-400 uppercase font-medium">${QUESTION_TYPES.find(qt => qt.id === q.type)?.label || q.type}</span>
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <button onclick="improveQuestionWithAI('${q.id}')" class="text-[11px] font-semibold bg-gold-50 dark:bg-gold-900/30 text-gold-700 dark:text-gold-300 px-2.5 py-1 rounded-lg hover:bg-gold-100 transition" title="Improve wording with AI">
+                          <i class="fa-solid fa-sparkles mr-1"></i>AI Improve
+                        </button>
+                        <button onclick="duplicateQuestion('${q.id}')" class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" title="Duplicate"><i class="fa-regular fa-copy text-xs"></i></button>
+                        <button onclick="deleteQuestion('${q.id}')" class="w-7 h-7 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-500" title="Delete"><i class="fa-regular fa-trash-can text-xs"></i></button>
+                      </div>
+                    </div>
+                    <input type="text" value="${q.title.replace(/"/g, '&quot;')}" oninput="updateQuestionField('${q.id}', 'title', this.value)" class="w-full text-sm font-semibold bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500 mb-3" />
+
+                    ${['multiple_choice','checkboxes','dropdown','image_choice','ranking','matrix'].includes(q.type) ? `
+                      <div class="mb-3">
+                        <label class="text-[11px] font-semibold text-slate-500">Options (comma-separated)</label>
+                        <input type="text" value="${(q.options || ['Option 1', 'Option 2']).join(', ')}" oninput="updateQuestionOptions('${q.id}', this.value)" class="mt-1 w-full text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 outline-none" />
+                      </div>
+                    ` : ''}
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+                      <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" ${q.required ? 'checked' : ''} onchange="updateQuestionField('${q.id}', 'required', this.checked)" class="rounded accent-brand-600" />
+                        <span class="font-medium text-slate-600 dark:text-slate-300">${t.required}</span>
+                      </label>
+                      <div class="flex items-center gap-2 flex-1 max-w-sm">
+                        <i class="fa-solid fa-code-branch text-gold-500"></i>
+                        <input type="text" value="${(q.logic || '').replace(/"/g, '&quot;')}" placeholder="Logic rule (e.g., If Yes → Jump to Section 2)" oninput="updateQuestionField('${q.id}', 'logic', this.value)" class="w-full text-[11px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 outline-none" />
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    let dragIndex = null;
+    function handleDragStart(e, idx) { dragIndex = idx; e.currentTarget.classList.add('dragging'); }
+    function handleDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+    function handleDragEnd(e) { document.querySelectorAll('.q-card').forEach(c => c.classList.remove('dragging', 'drag-over')); }
+    function handleDrop(e, targetIdx) {
+      e.preventDefault();
+      if (dragIndex === null || dragIndex === targetIdx) return;
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      const [moved] = survey.questions.splice(dragIndex, 1);
+      survey.questions.splice(targetIdx, 0, moved);
+      dragIndex = null;
+      persistCloud();
+      renderActiveTab();
+      showToast('Question reordered!', 'info');
+    }
+
+    function updateSurveyMeta(field, val) {
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      if (survey) { survey[field] = val; persistCloud(); }
+    }
+    function updateQuestionField(qId, field, val) {
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      const q = survey?.questions.find(i => i.id === qId);
+      if (q) { q[field] = val; persistCloud(); }
+    }
+    function updateQuestionOptions(qId, val) {
+      updateQuestionField(qId, 'options', val.split(',').map(s => s.trim()).filter(Boolean));
+    }
+    function addQuestionToBuilder(type) {
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      if (!survey) return;
+      const label = QUESTION_TYPES.find(t => t.id === type)?.label || 'Question';
+      survey.questions.push({
+        id: 'q-' + Date.now(),
+        section: 'New Section',
+        type,
+        title: `New ${label} prompt`,
+        required: false,
+        options: ['multiple_choice','checkboxes','dropdown','image_choice','ranking','matrix'].includes(type) ? ['Option A', 'Option B', 'Option C'] : [],
+        logic: ''
+      });
+      persistCloud();
+      renderActiveTab();
+      showToast(`Added ${label} question`, 'success');
+    }
+    function duplicateQuestion(qId) {
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      const idx = survey.questions.findIndex(q => q.id === qId);
+      if (idx === -1) return;
+      const copy = JSON.parse(JSON.stringify(survey.questions[idx]));
+      copy.id = 'q-' + Date.now();
+      survey.questions.splice(idx + 1, 0, copy);
+      persistCloud();
+      renderActiveTab();
+      showToast('Question duplicated', 'info');
+    }
+    function deleteQuestion(qId) {
+      const survey = state.surveys.find(s => s.id === state.activeBuilderSurveyId);
+      survey.questions = survey.questions.filter(q => q.id !== qId);
+      persistCloud();
+      renderActiveTab();
+      showToast('Question deleted', 'warning');
+    }
+    function saveSurveyStatus(id, status) {
+      const s = state.surveys.find(item => item.id === id);
+      if (!s) return;
+      s.status = status;
+      logActivity(`Survey "${s.title}" marked as ${status}`, 'fa-rocket', 'text-emerald-500');
+      persistCloud();
+      showToast(`Survey saved as ${status}!`, 'success');
+      renderActiveTab();
+    }
+    function duplicateSurvey(id) {
+      const orig = state.surveys.find(s => s.id === id);
+      if (!orig) return;
+      const copy = JSON.parse(JSON.stringify(orig));
+      copy.id = 'srv-' + Date.now();
+      copy.title = orig.title + ' (Copy)';
+      copy.status = 'Draft';
+      state.surveys.unshift(copy);
+      state.activeBuilderSurveyId = copy.id;
+      persistCloud();
+      showToast('Survey duplicated!', 'success');
+      renderActiveTab();
+    }
+    function deleteSurvey(id) {
+      state.surveys = state.surveys.filter(s => s.id !== id);
+      if (state.activeBuilderSurveyId === id && state.surveys.length) state.activeBuilderSurveyId = state.surveys[0].id;
+      persistCloud();
+      showToast('Survey removed', 'warning');
+      renderActiveTab();
+    }
+
+    // ==================== 3. MY SURVEYS & TEMPLATES ====================
+    function renderSurveys(el) {
+      el.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div>
+            <h3 class="font-bold text-lg text-brand-900 dark:text-white mb-3">Your Surveys</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              ${state.surveys.map(s => {
+                const count = state.responses.filter(r => r.surveyId === s.id).length;
+                const badge = s.status === 'Active' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : s.status === 'Completed' ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300';
+                return `
+                  <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-4 hover:shadow-md transition">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${badge}">${s.status}</span>
+                        <span class="text-xs text-slate-400">${s.questions.length} Qs • ${count} Resp</span>
+                      </div>
+                      <h4 class="font-bold text-brand-900 dark:text-white text-base leading-snug">${s.title}</h4>
+                      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">${s.description}</p>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                      <button onclick="state.activeBuilderSurveyId='${s.id}'; switchTab('builder');" class="flex-1 bg-brand-50 dark:bg-brand-900/40 text-brand-800 dark:text-gold-300 text-xs font-semibold py-2 rounded-lg hover:bg-brand-100">Edit</button>
+                      <button onclick="openSurveyRunner('${s.id}')" class="flex-1 bg-gold-50 dark:bg-gold-900/30 text-gold-700 dark:text-gold-300 text-xs font-semibold py-2 rounded-lg hover:bg-gold-100">Take</button>
+                      <button onclick="openShareModal('${s.id}')" class="px-3 bg-slate-100 dark:bg-slate-800 text-xs rounded-lg hover:bg-slate-200" title="QR Code"><i class="fa-solid fa-qrcode"></i></button>
+                      <button onclick="duplicateSurvey('${s.id}')" class="px-3 bg-slate-100 dark:bg-slate-800 text-xs rounded-lg hover:bg-slate-200" title="Duplicate"><i class="fa-regular fa-copy"></i></button>
+                      <button onclick="deleteSurvey('${s.id}')" class="px-3 bg-rose-50 dark:bg-rose-950/50 text-rose-600 text-xs rounded-lg hover:bg-rose-100" title="Delete"><i class="fa-regular fa-trash-can"></i></button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-lg text-brand-900 dark:text-white mb-3">Pre-built Survey Templates</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              ${state.templates.map(tpl => `
+                <div class="bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-950 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 hover:border-gold-400 transition">
+                  <div class="w-10 h-10 rounded-xl bg-brand-900 text-gold-400 flex items-center justify-center mb-3"><i class="fa-solid ${tpl.icon}"></i></div>
+                  <h4 class="font-bold text-sm text-brand-900 dark:text-white">${tpl.name}</h4>
+                  <p class="text-xs text-slate-500 mt-1 mb-3">${tpl.desc}</p>
+                  <button onclick="useTemplate('${tpl.name}')" class="w-full bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold py-2 rounded-xl transition">Use Template</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function useTemplate(name) {
+      const id = 'srv-' + Date.now();
+      state.surveys.unshift({
+        id,
+        title: `${name} Survey`,
+        description: `Created from the executive ${name} template.`,
+        category: name,
+        status: 'Draft',
+        isPublic: true,
+        anonymous: name.includes('Anonymous') || name.includes('Pulse'),
+        language: state.language,
+        startDate: new Date().toISOString().split('T')[0],
+        closeDate: '',
+        updatedAt: new Date().toISOString().split('T')[0],
+        questions: [
+          { id: 'qt-1-' + Date.now(), section: 'Overview', type: 'star_rating', title: 'Rate your overall experience.', required: true, options: [], logic: '' },
+          { id: 'qt-2-' + Date.now(), section: 'Overview', type: 'multiple_choice', title: 'How would you categorize your feedback?', required: true, options: ['Excellent', 'Good', 'Needs Improvement'], logic: '' },
+          { id: 'qt-3-' + Date.now(), section: 'Details', type: 'long_text', title: 'Share additional comments or suggestions.', required: false, options: [], logic: '' },
+        ]
+      });
+      state.activeBuilderSurveyId = id;
+      persistCloud();
+      showToast(`Template "${name}" loaded into Builder!`, 'success');
+      switchTab('builder');
+    }
+
+    // ==================== 4. SHARE & QR CODE + SURVEY RUNNER ====================
+    function openShareModal(surveyId) {
+      const s = state.surveys.find(i => i.id === surveyId);
+      if (!s) return;
+      state.shareSurveyId = surveyId;
+      document.getElementById('share-survey-title').textContent = s.title;
+      const link = `${window.location.origin}${window.location.pathname}?survey=${surveyId}`;
+      document.getElementById('share-link-input').value = link;
+      const qrEl = document.getElementById('qrcode-container');
+      qrEl.innerHTML = '';
+      try {
+        new QRCode(qrEl, { text: link, width: 170, height: 170, colorDark: '#0f2557', colorLight: '#ffffff' });
+      } catch {
+        qrEl.innerHTML = '<div class="text-xs text-slate-500 p-6">QR Preview Ready</div>';
+      }
+      openModal('share-modal');
+    }
+
+    function copyShareLink() {
+      const input = document.getElementById('share-link-input');
+      input.select();
+      document.execCommand('copy');
+      showToast('Unique survey link copied!', 'success');
+    }
+
+    function openSurveyRunner(surveyId, isPreview = false) {
+      const s = state.surveys.find(i => i.id === surveyId);
+      if (!s) return;
+      state.runnerSurveyId = surveyId;
+      state.runnerIsPreview = isPreview;
+      const t = I18N[state.language] || I18N.en;
+      document.getElementById('runner-mode-badge').textContent = isPreview ? 'Preview & Test Mode' : (s.anonymous ? t.anonymous : 'Live Survey');
+      document.getElementById('runner-title').textContent = s.title;
+
+      const body = document.getElementById('runner-body');
+      body.innerHTML = `
+        <p class="text-sm text-slate-600 dark:text-slate-300">${s.description}</p>
+        ${!s.anonymous ? `
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Your Name (for Certificate & Tracking)</label>
+            <input id="runner-respondent-name" type="text" value="${state.currentUser.name}" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        ` : `<div class="text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800"><i class="fa-solid fa-user-secret mr-1.5"></i>${t.anonymous} — identity is not recorded.</div>`}
+        ${s.questions.map((q, idx) => `
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60">
+            <div class="text-[10px] font-bold uppercase text-gold-600 dark:text-gold-400 mb-1">${q.section || t.section}</div>
+            <label class="block text-sm font-semibold text-slate-800 dark:text-white mb-2">${idx + 1}. ${q.title} ${q.required ? '<span class="text-rose-500">*</span>' : ''}</label>
+            ${renderRunnerInput(q, t)}
+          </div>
+        `).join('')}
+      `;
+      openModal('runner-modal');
+    }
+
+    function renderRunnerInput(q, t) {
+      const cls = 'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500';
+      if (q.type === 'long_text') return `<textarea data-qid="${q.id}" rows="3" class="${cls}" placeholder="Type your response..."></textarea>`;
+      if (q.type === 'multiple_choice') return `<div class="space-y-1.5">${(q.options || ['Option 1','Option 2']).map(o => `<label class="flex items-center gap-2 text-sm cursor-pointer"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
+      if (q.type === 'checkboxes') return `<div class="space-y-1.5">${(q.options || ['Option 1','Option 2']).map(o => `<label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" data-qid="${q.id}" value="${o}" class="accent-brand-600" />${o}</label>`).join('')}</div>`;
+      if (q.type === 'dropdown') return `<select data-qid="${q.id}" class="${cls}">${(q.options || ['Option 1','Option 2']).map(o => `<option value="${o}">${o}</option>`).join('')}</select>`;
+      if (q.type === 'yes_no') return `<div class="flex gap-4"><label class="flex items-center gap-2 text-sm"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="Yes" class="accent-brand-600" />${t.yes}</label><label class="flex items-center gap-2 text-sm"><input type="radio" name="rq-${q.id}" data-qid="${q.id}" value="No" class="accent-brand-600" />${t.no}</label></div>`;
+      if (q.type === 'star_rating' || q.type === 'linear_scale') return `<select data-qid="${q.id}" class="${cls}"><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Average</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select>`;
+      if (q.type === 'rating_scale') return `<input data-qid="${q.id}" type="range" min="1" max="10" value="8" class="w-full accent-gold-500" />`;
+      if (q.type === 'date') return `<input data-qid="${q.id}" type="date" class="${cls}" />`;
+      if (q.type === 'time') return `<input data-qid="${q.id}" type="time" class="${cls}" />`;
+      if (q.type === 'number') return `<input data-qid="${q.id}" type="number" class="${cls}" />`;
+      if (q.type === 'email') return `<input data-qid="${q.id}" type="email" placeholder="name@example.com" class="${cls}" />`;
+      if (q.type === 'phone') return `<input data-qid="${q.id}" type="tel" placeholder="+91 98765 43210" class="${cls}" />`;
+      if (q.type === 'file_upload') return `<input data-qid="${q.id}" type="file" class="${cls}" />`;
+      return `<input data-qid="${q.id}" type="text" class="${cls}" placeholder="Enter answer..." />`;
+    }
+
+    function submitRunnerResponse() {
+      const s = state.surveys.find(i => i.id === state.runnerSurveyId);
+      if (!s) return;
+      const answers = {};
+      s.questions.forEach(q => {
+        const els = document.querySelectorAll(`#runner-body [data-qid="${q.id}"]`);
+        if (q.type === 'multiple_choice' || q.type === 'yes_no') {
+          const checked = [...els].find(e => e.checked);
+          answers[q.id] = checked ? checked.value : '';
+        } else if (q.type === 'checkboxes') {
+          answers[q.id] = [...els].filter(e => e.checked).map(e => e.value).join(', ');
+        } else if (els[0]) {
+          answers[q.id] = els[0].value || '';
+        }
+      });
+
+      const respNameEl = document.getElementById('runner-respondent-name');
+      const newResp = {
+        id: 'res-' + Date.now(),
+        surveyId: s.id,
+        respondentName: s.anonymous ? 'Anonymous' : (respNameEl?.value || 'Guest Respondent'),
+        date: new Date().toISOString().split('T')[0],
+        answers
+      };
+      state.responses.unshift(newResp);
+      logActivity(`New response submitted to "${s.title}"`, 'fa-inbox', 'text-emerald-500');
+      persistCloud();
+      closeModal('runner-modal');
+      showToast('Response submitted & synced to Firebase!', 'success');
+      if (state.activeTab === 'responses' || state.activeTab === 'dashboard' || state.activeTab === 'analytics') renderActiveTab();
+    }
+
+    // ==================== 5. RESPONSES, EXPORTS & CERTIFICATES ====================
+    function renderResponses(el) {
+      const filtered = state.responses.filter(r => {
+        const matchSurvey = state.responseFilterSurvey === 'all' || r.surveyId === state.responseFilterSurvey;
+        const matchSearch = !state.responseSearch || JSON.stringify(r).toLowerCase().includes(state.responseSearch.toLowerCase());
+        return matchSurvey && matchSearch;
+      });
+
+      el.innerHTML = `
+        <div class="space-y-5 fade-in">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" placeholder="Search responses..." value="${state.responseSearch}" oninput="state.responseSearch=this.value; renderActiveTab();" class="text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500" />
+              <select onchange="state.responseFilterSurvey=this.value; renderActiveTab();" class="text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none">
+                <option value="all">All Surveys</option>
+                ${state.surveys.map(s => `<option value="${s.id}" ${state.responseFilterSurvey === s.id ? 'selected' : ''}>${s.title}</option>`).join('')}
+              </select>
+              <label class="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer">
+                <input type="checkbox" ${state.allowEditResponses ? 'checked' : ''} onchange="state.allowEditResponses=this.checked; showToast('Edit response permissions updated','info');" class="accent-gold-500" />
+                Allow Edit
+              </label>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="exportCSV()" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold px-3 py-2 rounded-xl"><i class="fa-solid fa-file-csv mr-1 text-emerald-600"></i>CSV</button>
+              <button onclick="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-xl"><i class="fa-solid fa-file-excel mr-1"></i>Excel (.xlsx)</button>
+              <button onclick="printPDFReport()" class="bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold px-3 py-2 rounded-xl"><i class="fa-solid fa-file-pdf mr-1 text-gold-400"></i>PDF Report</button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 dark:bg-slate-950 text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                <tr>
+                  <th class="px-4 py-3">Respondent</th>
+                  <th class="px-4 py-3">Survey</th>
+                  <th class="px-4 py-3">Date</th>
+                  <th class="px-4 py-3">Preview</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${filtered.map(r => {
+                  const s = state.surveys.find(i => i.id === r.surveyId);
+                  const preview = Object.values(r.answers)[0] || '—';
+                  return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td class="px-4 py-3 font-semibold text-brand-900 dark:text-white">${r.respondentName}</td>
+                      <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">${s?.title || r.surveyId}</td>
+                      <td class="px-4 py-3 text-xs text-slate-500">${r.date}</td>
+                      <td class="px-4 py-3 text-xs text-slate-500 truncate max-w-[200px]">${preview}</td>
+                      <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                        <button onclick="viewResponseDetail('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-gold-300 text-xs font-semibold hover:bg-brand-100">View</button>
+                        <button onclick="printCertificate('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-gold-50 dark:bg-gold-900/30 text-gold-700 dark:text-gold-300 text-xs font-semibold hover:bg-gold-100" title="Certificate"><i class="fa-solid fa-award"></i></button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewResponseDetail(resId) {
+      const r = state.responses.find(i => i.id === resId);
+      const s = state.surveys.find(i => i.id === r?.surveyId);
+      if (!r) return;
+      document.getElementById('response-detail-body').innerHTML = `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 flex justify-between text-xs">
+          <span><strong>Respondent:</strong> ${r.respondentName}</span>
+          <span><strong>Date:</strong> ${r.date}</span>
+        </div>
+        ${Object.entries(r.answers).map(([qid, val]) => {
+          const q = s?.questions.find(i => i.id === qid);
+          return `<div class="p-3 rounded-xl border border-slate-100 dark:border-slate-800"><div class="text-xs font-semibold text-slate-500 mb-1">${q?.title || qid}</div><div class="text-sm font-medium">${val || '—'}</div></div>`;
+        }).join('')}
+      `;
+      document.getElementById('btn-gen-cert-from-modal').onclick = () => { closeModal('response-detail-modal'); printCertificate(resId); };
+      openModal('response-detail-modal');
+    }
+
+    function exportCSV() {
+      const rows = [['Response ID', 'Survey', 'Respondent', 'Date', 'Answers']];
+      state.responses.forEach(r => {
+        const s = state.surveys.find(i => i.id === r.surveyId);
+        rows.push([r.id, s?.title || r.surveyId, r.respondentName, r.date, JSON.stringify(r.answers).replace(/"/g, '""')]);
+      });
+      const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'aurasurvey-responses.csv';
+      a.click();
+      showToast('CSV exported successfully!', 'success');
+    }
+
+    function exportExcel() {
+      const data = state.responses.map(r => ({
+        ID: r.id,
+        Survey: state.surveys.find(i => i.id === r.surveyId)?.title || r.surveyId,
+        Respondent: r.respondentName,
+        Date: r.date,
+        Answers: JSON.stringify(r.answers)
+      }));
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Responses');
+      XLSX.writeFile(wb, 'aurasurvey-responses.xlsx');
+      showToast('Excel (.xlsx) file downloaded!', 'success');
+    }
+
+    function printPDFReport() {
+      const printArea = document.getElementById('print-area');
+      printArea.innerHTML = `
+        <div style="font-family:Inter,sans-serif; padding:24px;">
+          <h1 style="color:#0f2557; margin:0;">AuraSurvey Pro — Executive Report</h1>
+          <p style="color:#64748b; font-size:12px;">Generated on ${new Date().toLocaleDateString()} • Total Responses: ${state.responses.length}</p>
+          <hr style="border:1px solid #d4af37; margin:16px 0;" />
+          <table style="width:100%; border-collapse:collapse; font-size:12px;">
+            <thead><tr style="background:#0f2557; color:#fff;"><th style="padding:8px; text-align:left;">Respondent</th><th style="padding:8px; text-align:left;">Survey</th><th style="padding:8px; text-align:left;">Date</th><th style="padding:8px; text-align:left;">Summary</th></tr></thead>
+            <tbody>
+              ${state.responses.map(r => `<tr><td style="padding:8px; border-bottom:1px solid #e2e8f0;">${r.respondentName}</td><td style="padding:8px; border-bottom:1px solid #e2e8f0;">${state.surveys.find(s => s.id === r.surveyId)?.title || ''}</td><td style="padding:8px; border-bottom:1px solid #e2e8f0;">${r.date}</td><td style="padding:8px; border-bottom:1px solid #e2e8f0;">${Object.values(r.answers).join(' | ')}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      printArea.classList.remove('hidden');
+      window.print();
+      printArea.classList.add('hidden');
+    }
+
+    function printCertificate(resId) {
+      const r = state.responses.find(i => i.id === resId);
+      const s = state.surveys.find(i => i.id === r?.surveyId);
+      if (!r) return;
+      const printArea = document.getElementById('print-area');
+      printArea.innerHTML = `
+        <div style="border:12px double #d4af37; padding:48px; text-align:center; background:#fff; color:#0f2557; font-family:Georgia,serif; max-width:850px; margin:20px auto;">
+          <div style="font-size:14px; letter-spacing:4px; text-transform:uppercase; color:#b8941f; font-family:Inter,sans-serif; font-weight:bold;">AuraSurvey Pro • Executive Suite</div>
+          <h1 style="font-size:38px; margin:20px 0 10px;">Certificate of Completion</h1>
+          <p style="font-size:15px; color:#475569;">This proudly certifies that</p>
+          <div style="font-size:30px; font-weight:bold; color:#1e3a8a; margin:14px 0; border-bottom:2px solid #d4af37; display:inline-block; padding:0 32px 6px;">${r.respondentName}</div>
+          <p style="font-size:15px; color:#475569; margin-top:16px;">has successfully completed the survey</p>
+          <h2 style="font-size:22px; color:#0f2557; margin:10px 0 24px;">"${s?.title || 'Executive Survey'}"</h2>
+          <p style="font-size:13px; color:#64748b; font-family:Inter,sans-serif;">Date of Completion: ${r.date} • Certificate ID: CERT-${r.id.toUpperCase()}</p>
+        </div>
+      `;
+      printArea.classList.remove('hidden');
+      window.print();
+      printArea.classList.add('hidden');
+    }
+
+    // ==================== 6. ANALYTICS & AI SUMMARY ====================
+    function renderAnalytics(el) {
+      const survey = state.surveys.find(s => s.id === state.analyticsSurveyId) || state.surveys[0];
+      const resCount = state.responses.filter(r => r.surveyId === survey.id).length;
+
+      el.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <select onchange="state.analyticsSurveyId=this.value; renderActiveTab();" class="text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none">
+              ${state.surveys.map(s => `<option value="${s.id}" ${s.id === survey.id ? 'selected' : ''}>${s.title}</option>`).join('')}
+            </select>
+            <button onclick="generateAISummary('${survey.id}')" class="bg-gradient-to-r from-brand-800 to-brand-950 text-white text-xs font-bold px-4 py-2.5 rounded-xl border border-gold-400/50 shadow hover:opacity-95 transition">
+              <i class="fa-solid fa-sparkles text-gold-400 mr-1.5"></i>Generate AI Executive Summary
+            </button>
+          </div>
+
+          <div class="bg-gradient-to-r from-brand-50 to-gold-50/50 dark:from-slate-900 dark:to-brand-950/40 rounded-2xl p-5 border border-gold-300/50 dark:border-gold-500/30">
+            <h4 class="text-sm font-bold text-brand-900 dark:text-gold-300 mb-2"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>AI Survey Summary (${resCount} responses)</h4>
+            <div id="ai-summary-output" class="text-sm text-slate-600 dark:text-slate-300">Click "Generate AI Executive Summary" above to synthesize quantitative and open-ended feedback into key takeaways.</div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <h4 class="font-bold text-brand-900 dark:text-white mb-3">Choice Distribution (Bar Chart)</h4>
+              <div class="h-64"><canvas id="analytics-bar"></canvas></div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <h4 class="font-bold text-brand-900 dark:text-white mb-3">Sentiment Share (Doughnut)</h4>
+              <div class="h-64"><canvas id="analytics-pie"></canvas></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      state.charts.bar = new Chart(document.getElementById('analytics-bar'), {
+        type: 'bar',
+        data: {
+          labels: ['Survey Builder', 'Analytics', 'AI Generator', 'Export'],
+          datasets: [{ label: 'Votes', data: [24, 38, 31, 19], backgroundColor: ['#1e3a8a', '#2563eb', '#d4af37', '#64748b'], borderRadius: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      state.charts.pie = new Chart(document.getElementById('analytics-pie'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Promoters (9-10)', 'Passives (7-8)', 'Detractors (1-6)'],
+          datasets: [{ data: [64, 26, 10], backgroundColor: ['#1e40af', '#d4af37', '#94a3b8'], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    // ==================== 7. LIVE POLLS & MARKETPLACE ====================
+    function renderPollsAndMarket(el) {
+      const publicSurveys = state.surveys.filter(s => s.isPublic);
+      el.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div>
+            <h3 class="font-bold text-lg text-brand-900 dark:text-white mb-3"><i class="fa-solid fa-bolt text-gold-500 mr-2"></i>Live Anonymous Polls</h3>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              ${state.polls.map(poll => {
+                const total = poll.options.reduce((a, b) => a + b.votes, 0) || 1;
+                return `
+                  <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Live • Anonymous</span>
+                      <span class="text-xs text-slate-400">${total} votes</span>
+                    </div>
+                    <h4 class="font-bold text-brand-900 dark:text-white">${poll.question}</h4>
+                    <div class="space-y-2.5">
+                      ${poll.options.map((opt, oi) => {
+                        const pct = Math.round((opt.votes / total) * 100);
+                        return `
+                          <button onclick="votePoll('${poll.id}', ${oi})" class="w-full text-left group">
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                              <span class="group-hover:text-brand-700 dark:group-hover:text-gold-300">${opt.label}</span>
+                              <span>${pct}% (${opt.votes})</span>
+                            </div>
+                            <div class="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                              <div class="h-full bg-gradient-to-r from-brand-700 to-gold-500 rounded-full transition-all duration-500" style="width:${pct}%"></div>
+                            </div>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-lg text-brand-900 dark:text-white mb-3"><i class="fa-solid fa-globe text-brand-600 mr-2"></i>Public Survey Marketplace</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${publicSurveys.map(s => `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
+                  <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-gold-600">${s.category}</span>
+                    <h4 class="font-bold text-brand-900 dark:text-white mt-1">${s.title}</h4>
+                    <p class="text-xs text-slate-500 mt-1">${s.description}</p>
+                  </div>
+                  <button onclick="openSurveyRunner('${s.id}')" class="w-full bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold py-2 rounded-xl transition">Take Public Survey →</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function votePoll(pollId, optIdx) {
+      const p = state.polls.find(i => i.id === pollId);
+      if (!p) return;
+      p.options[optIdx].votes += 1;
+      persistCloud();
+      showToast('Vote recorded anonymously & synced!', 'success');
+      renderActiveTab();
+    }
+
+    // ==================== 8. USER MANAGEMENT & RBAC ====================
+    function renderUsers(el) {
+      el.innerHTML = `
+        <div class="space-y-5 fade-in">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-lg text-brand-900 dark:text-white">Role-Based Access Control (RBAC)</h3>
+            <button onclick="openAuthModal()" class="bg-brand-800 text-white text-xs font-semibold px-4 py-2 rounded-xl">Switch / Add User</button>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 dark:bg-slate-950 text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                <tr>
+                  <th class="px-4 py-3">User</th>
+                  <th class="px-4 py-3">Role</th>
+                  <th class="px-4 py-3 text-center">Create</th>
+                  <th class="px-4 py-3 text-center">Edit</th>
+                  <th class="px-4 py-3 text-center">View Resp</th>
+                  <th class="px-4 py-3 text-center">Delete</th>
+                  <th class="px-4 py-3 text-center">Export</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${state.users.map(u => `
+                  <tr>
+                    <td class="px-4 py-3">
+                      <div class="font-semibold text-brand-900 dark:text-white">${u.name}</div>
+                      <div class="text-xs text-slate-500">${u.email}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <select onchange="updateUserRole('${u.id}', this.value)" class="text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1">
+                        ${['Admin','Survey Creator','Manager','Respondent'].map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+                      </select>
+                    </td>
+                    ${['create','edit','view','del','export'].map(p => `
+                      <td class="px-4 py-3 text-center">
+                        <input type="checkbox" ${u.perms[p] ? 'checked' : ''} onchange="toggleUserPerm('${u.id}', '${p}', this.checked)" class="rounded accent-brand-700 w-4 h-4 cursor-pointer" />
+                      </td>
+                    `).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateUserRole(uid, role) {
+      const u = state.users.find(i => i.id === uid);
+      if (u) { u.role = role; persistCloud(); showToast(`${u.name} role updated to ${role}`, 'success'); }
+    }
+    function toggleUserPerm(uid, perm, val) {
+      const u = state.users.find(i => i.id === uid);
+      if (u) { u.perms[perm] = val; persistCloud(); showToast(`Permission updated for ${u.name}`, 'info'); }
+    }
+
+    function openAuthModal() { openModal('auth-modal'); }
+    async function handleGoogleSignIn() {
+      try {
+        const user = await window.firebaseGoogleSignIn();
+        state.currentUser = { name: user.displayName || user.email.split('@')[0], email: user.email, role: 'Admin' };
+        document.getElementById('sidebar-user-name').textContent = state.currentUser.name;
+        document.getElementById('sidebar-user-role').textContent = `${state.currentUser.role} • Google`;
+        document.getElementById('user-avatar').textContent = state.currentUser.name.charAt(0).toUpperCase();
+        updateWatermark();
+        closeModal('auth-modal');
+        showToast(`Signed in with Google: ${user.email}`, 'success');
+      } catch {
+        showToast('Google Sign-In cancelled or popup blocked', 'warning');
+      }
+    }
+    function handleAuthAction(type) {
+      if (type === 'signout') {
+        if (typeof window.firebaseSignOut === 'function') window.firebaseSignOut();
+        state.currentUser = { name: 'Guest User', email: 'guest@aurasurvey.io', role: 'Respondent' };
+        showToast('Signed out to Guest mode', 'info');
+      } else {
+        const name = document.getElementById('auth-name').value.trim() || 'Aarav Reddy';
+        const email = document.getElementById('auth-email').value.trim() || 'aarav@aurasurvey.io';
+        const role = document.getElementById('auth-role').value;
+        state.currentUser = { name, email, role };
+        showToast(`${type === 'register' ? 'Registered' : 'Signed in'} as ${name} (${role})`, 'success');
+      }
+      document.getElementById('sidebar-user-name').textContent = state.currentUser.name;
+      document.getElementById('sidebar-user-role').textContent = `${state.currentUser.role} • Online`;
+      document.getElementById('user-avatar').textContent = state.currentUser.name.charAt(0).toUpperCase();
+      updateWatermark();
+      closeModal('auth-modal');
+    }
+
+    // ==================== 9. SETTINGS ====================
+    function renderSettings(el) {
+      el.innerHTML = `
+        <div class="max-w-2xl space-y-5 fade-in">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+            <h3 class="font-bold text-lg text-brand-900 dark:text-white">Workspace Preferences</h3>
+            <div class="flex items-center justify-between py-3 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <div class="text-sm font-semibold">Dark Mode Appearance</div>
+                <div class="text-xs text-slate-500">Switch between light executive white and deep dark slate</div>
+              </div>
+              <button onclick="toggleTheme()" class="bg-brand-800 text-white text-xs font-semibold px-4 py-2 rounded-xl">Toggle Theme</button>
+            </div>
+            <div class="flex items-center justify-between py-3 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <div class="text-sm font-semibold">Leak-Deterrence Email Watermark</div>
+                <div class="text-xs text-slate-500">Overlay subtle diagonal email watermark across the screen</div>
+              </div>
+              <button onclick="toggleWatermark()" class="bg-gold-500 text-brand-950 text-xs font-bold px-4 py-2 rounded-xl">${state.watermarkEnabled ? 'Disable' : 'Enable'}</button>
+            </div>
+            <div class="flex items-center justify-between py-3">
+              <div>
+                <div class="text-sm font-semibold">Default Survey Language</div>
+                <div class="text-xs text-slate-500">Choose between English, Telugu, Hindi, Korean, and Tamil</div>
+              </div>
+              <select onchange="setSurveyLanguage(this.value)" class="text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
+                <option value="en" ${state.language==='en'?'selected':''}>English</option>
+                <option value="te" ${state.language==='te'?'selected':''}>Telugu (తెలుగు)</option>
+                <option value="hi" ${state.language==='hi'?'selected':''}>Hindi (हिन्दी)</option>
+                <option value="ko" ${state.language==='ko'?'selected':''}>Korean (한국어)</option>
+                <option value="ta" ${state.language==='ta'?'selected':''}>Tamil (தமிழ்)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== INITIAL BOOT ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      switchTab('dashboard');
+      updateWatermark();
+      const params = new URLSearchParams(window.location.search);
+      const directSurvey = params.get('survey');
+      if (directSurvey && state.surveys.some(s => s.id === directSurvey)) {
+        openSurveyRunner(directSurvey);
+      }
+    });
+  </script>
 </body>
 </html>
