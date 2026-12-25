@@ -1401,7 +1401,10 @@
                       <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">${s.description}</p>
                     </div>
                     <div class="flex flex-wrap gap-1.5 pt-3 border-t border-slate-100 dark:border-slate-800">
-                      <button onclick="state.activeBuilderSurveyId='${s.id}'; switchTab('builder');" class="flex-1 bg-brand-50 dark:bg-brand-900/40 text-brand-800 dark:text-gold-300 text-xs font-semibold py-2 rounded-lg hover:bg-brand-100">Edit</button>
+                      <button onclick="openSurveyDashboard('${s.id}')" class="w-full bg-gradient-to-r from-brand-800 to-brand-950 hover:from-brand-700 hover:to-brand-900 text-white text-xs font-bold py-2 rounded-lg border border-gold-400/40 transition mb-0.5">
+                        <i class="fa-solid fa-chart-pie text-gold-400 mr-1.5"></i>Survey Dashboard &amp; Analytics
+                      </button>
+                      <button onclick="state.activeBuilderSurveyId='${s.id}'; localStorage.setItem('sni_builder_id_v1','${s.id}'); switchTab('builder');" class="flex-1 bg-brand-50 dark:bg-brand-900/40 text-brand-800 dark:text-gold-300 text-xs font-semibold py-2 rounded-lg hover:bg-brand-100">Edit</button>
                       <button onclick="openSurveyRunner('${s.id}')" class="flex-1 bg-gold-50 dark:bg-gold-900/30 text-gold-700 dark:text-gold-300 text-xs font-semibold py-2 rounded-lg hover:bg-gold-100">Take</button>
                       <button onclick="openShareModal('${s.id}')" class="px-3 bg-slate-100 dark:bg-slate-800 text-xs rounded-lg hover:bg-slate-200" title="QR Code"><i class="fa-solid fa-qrcode"></i></button>
                       <button onclick="duplicateSurvey('${s.id}')" class="px-3 bg-slate-100 dark:bg-slate-800 text-xs rounded-lg hover:bg-slate-200" title="Duplicate"><i class="fa-regular fa-copy"></i></button>
@@ -1795,41 +1798,215 @@
       printArea.classList.add('hidden');
     }
 
-    // ==================== 6. ANALYTICS & AI SUMMARY ====================
+    // ==================== 6. DEDICATED PER-SURVEY ANALYTICS DASHBOARD ====================
+    function openSurveyDashboard(surveyId) {
+      state.analyticsSurveyId = surveyId;
+      localStorage.setItem('sni_analytics_id_v1', surveyId);
+      switchTab('analytics');
+    }
+
+    function exportSurveyCSV(surveyId) {
+      const s = state.surveys.find(i => i.id === surveyId);
+      if (!s) return;
+      const list = state.responses.filter(r => r.surveyId === surveyId);
+      const headers = ['Respondent', 'Email', 'Date', ...s.questions.map((q, i) => `Q${i + 1}: ${q.title}`)];
+      const rows = [headers];
+      list.forEach(r => {
+        rows.push([
+          r.respondentName || 'Anonymous',
+          r.respondentEmail || '',
+          r.date || '',
+          ...s.questions.map(q => String((r.answers && r.answers[q.id]) || '').replace(/"/g, '""'))
+        ]);
+      });
+      const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${s.title.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}_analytics.csv`;
+      a.click();
+      showToast('Survey CSV exported!', 'success');
+    }
+
+    function exportSurveyExcel(surveyId) {
+      const s = state.surveys.find(i => i.id === surveyId);
+      if (!s) return;
+      const list = state.responses.filter(r => r.surveyId === surveyId);
+      const data = list.map(r => {
+        const row = { Respondent: r.respondentName || 'Anonymous', Email: r.respondentEmail || '', Date: r.date || '' };
+        s.questions.forEach((q, i) => { row[`Q${i + 1}: ${q.title}`] = (r.answers && r.answers[q.id]) || ''; });
+        return row;
+      });
+      const ws = XLSX.utils.json_to_sheet(data.length ? data : [{ Notice: 'No responses yet' }]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Survey Data');
+      XLSX.writeFile(wb, `${s.title.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}_analytics.xlsx`);
+      showToast('Survey Excel (.xlsx) downloaded!', 'success');
+    }
+
     function renderAnalytics(el) {
       const survey = state.surveys.find(s => s.id === state.analyticsSurveyId) || state.surveys[0];
       if (!survey) {
-        el.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-10 border border-slate-200 dark:border-slate-800 text-center text-sm text-slate-500">No surveys created yet. Create a survey and collect responses to view live analytics.</div>`;
+        el.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-10 border border-slate-200 dark:border-slate-800 text-center text-sm text-slate-500">No surveys created yet. Create a survey and collect responses to view its dedicated dashboard.</div>`;
         return;
       }
       const resList = state.responses.filter(r => r.surveyId === survey.id);
       const resCount = resList.length;
+      const anonCount = resList.filter(r => r.respondentName === 'Anonymous').length;
+      const namedCount = resCount - anonCount;
+      const totalQ = survey.questions.length || 1;
+      const avgCompletion = resCount
+        ? Math.round((resList.reduce((acc, r) => acc + survey.questions.filter(q => r.answers && r.answers[q.id]).length, 0) / (resCount * totalQ)) * 100)
+        : 0;
+      const badgeCls = survey.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : survey.status === 'Completed' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-800';
 
       el.innerHTML = `
         <div class="space-y-6 fade-in">
-          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <select onchange="state.analyticsSurveyId=this.value; renderActiveTab();" class="text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none">
-              ${state.surveys.map(s => `<option value="${s.id}" ${s.id === survey.id ? 'selected' : ''}>${s.title}</option>`).join('')}
-            </select>
-            <button onclick="generateAISummary('${survey.id}')" class="bg-gradient-to-r from-brand-800 to-brand-950 text-white text-xs font-bold px-4 py-2.5 rounded-xl border border-gold-400/50 shadow hover:opacity-95 transition">
-              <i class="fa-solid fa-sparkles text-gold-400 mr-1.5"></i>Generate AI Executive Summary
+          <!-- Dedicated Survey Dashboard Header -->
+          <div class="bg-gradient-to-r from-brand-900 to-brand-800 text-white rounded-2xl p-5 shadow-lg border-b-4 border-gold-500 flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${badgeCls}">${survey.status}</span>
+                <span class="text-[11px] text-blue-200">Dedicated Survey Dashboard</span>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <select onchange="openSurveyDashboard(this.value)" class="text-base sm:text-lg font-extrabold rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white px-3 py-1.5 outline-none cursor-pointer">
+                  ${state.surveys.map(s => `<option value="${s.id}" ${s.id === survey.id ? 'selected' : ''} class="text-slate-900">${s.title}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="switchTab('surveys')" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-xl"><i class="fa-solid fa-arrow-left mr-1"></i>All Surveys</button>
+              <button onclick="state.activeBuilderSurveyId='${survey.id}'; localStorage.setItem('sni_builder_id_v1','${survey.id}'); switchTab('builder');" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-xl"><i class="fa-solid fa-pen mr-1 text-gold-400"></i>Edit</button>
+              <button onclick="openShareModal('${survey.id}')" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-xl"><i class="fa-solid fa-qrcode mr-1 text-gold-400"></i>Share</button>
+              <button onclick="exportSurveyCSV('${survey.id}')" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-xl"><i class="fa-solid fa-file-csv mr-1 text-gold-400"></i>CSV</button>
+              <button onclick="exportSurveyExcel('${survey.id}')" class="bg-gold-500 hover:bg-gold-400 text-brand-950 text-xs font-bold px-3.5 py-2 rounded-xl"><i class="fa-solid fa-file-excel mr-1"></i>Excel</button>
+            </div>
+          </div>
+
+          <!-- 4 Survey-Specific KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="text-xs font-semibold text-slate-400">Total Responses</div>
+              <div class="text-2xl font-extrabold text-brand-900 dark:text-white mt-1">${resCount}</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="text-xs font-semibold text-slate-400">Questions</div>
+              <div class="text-2xl font-extrabold text-brand-900 dark:text-white mt-1">${survey.questions.length}</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="text-xs font-semibold text-slate-400">Avg. Completion</div>
+              <div class="text-2xl font-extrabold text-emerald-600 mt-1">${avgCompletion}%</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="text-xs font-semibold text-slate-400">Identified / Anonymous</div>
+              <div class="text-2xl font-extrabold text-gold-600 mt-1">${namedCount} <span class="text-sm font-semibold text-slate-400">/ ${anonCount}</span></div>
+            </div>
+          </div>
+
+          <!-- AI Executive Summary -->
+          <div class="bg-gradient-to-r from-brand-50 to-gold-50/50 dark:from-slate-900 dark:to-brand-950/40 rounded-2xl p-5 border border-gold-300/50 dark:border-gold-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h4 class="text-sm font-bold text-brand-900 dark:text-gold-300 mb-1"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>AI Survey Summary (${resCount} responses)</h4>
+              <div id="ai-summary-output" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Click "Generate AI Summary" to synthesize this survey's responses into key takeaways.</div>
+            </div>
+            <button onclick="generateAISummary('${survey.id}')" class="shrink-0 bg-gradient-to-r from-brand-800 to-brand-950 text-white text-xs font-bold px-4 py-2.5 rounded-xl border border-gold-400/50 shadow hover:opacity-95 transition">
+              <i class="fa-solid fa-sparkles text-gold-400 mr-1.5"></i>Generate AI Summary
             </button>
           </div>
 
-          <div class="bg-gradient-to-r from-brand-50 to-gold-50/50 dark:from-slate-900 dark:to-brand-950/40 rounded-2xl p-5 border border-gold-300/50 dark:border-gold-500/30">
-            <h4 class="text-sm font-bold text-brand-900 dark:text-gold-300 mb-2"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>AI Survey Summary (${resCount} responses)</h4>
-            <div id="ai-summary-output" class="text-sm text-slate-600 dark:text-slate-300">Click "Generate AI Executive Summary" above to synthesize quantitative and open-ended feedback into key takeaways.</div>
-          </div>
-
+          <!-- Charts Row -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-              <h4 class="font-bold text-brand-900 dark:text-white mb-3">Choice Distribution (Bar Chart)</h4>
+              <h4 class="font-bold text-brand-900 dark:text-white mb-3">Question Response Volume (Bar Chart)</h4>
               <div class="h-64"><canvas id="analytics-bar"></canvas></div>
             </div>
             <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-              <h4 class="font-bold text-brand-900 dark:text-white mb-3">Sentiment Share (Doughnut)</h4>
+              <h4 class="font-bold text-brand-900 dark:text-white mb-3">Respondent Breakdown (Doughnut)</h4>
               <div class="h-64"><canvas id="analytics-pie"></canvas></div>
             </div>
+          </div>
+
+          <!-- Question-by-Question Detailed Analysis -->
+          <div class="space-y-4">
+            <h3 class="font-bold text-lg text-brand-900 dark:text-white"><i class="fa-solid fa-list-check text-gold-500 mr-2"></i>Question-by-Question Analysis</h3>
+            ${survey.questions.map((q, qi) => {
+              const vals = resList.map(r => ({ name: r.respondentName, date: r.date, val: r.answers ? r.answers[q.id] : '' })).filter(x => x.val !== undefined && x.val !== '');
+              const counts = {};
+              vals.forEach(x => {
+                const parts = (q.type === 'checkboxes' || q.type === 'tag_selector') ? String(x.val).split(',').map(s => s.trim()).filter(Boolean) : [String(x.val)];
+                parts.forEach(p => { counts[p] = (counts[p] || 0) + 1; });
+              });
+              const isTextOnly = ['short_text', 'long_text', 'email', 'phone', 'website', 'start_stop_continue', 'pros_cons'].includes(q.type);
+              const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+              return `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-gold-600">Q${qi + 1} • ${QUESTION_TYPES.find(t => t.id === q.type)?.label || q.type}</span>
+                      <h4 class="font-bold text-sm sm:text-base text-brand-900 dark:text-white mt-0.5">${q.title}</h4>
+                    </div>
+                    <span class="text-xs font-semibold text-slate-400 shrink-0">${vals.length} / ${resCount} answered</span>
+                  </div>
+                  ${vals.length === 0 ? `<p class="text-xs text-slate-400 italic">No responses yet for this question.</p>` : isTextOnly ? `
+                    <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                      ${vals.map(v => `
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-xs">
+                          <div class="font-medium text-slate-800 dark:text-slate-100">${v.val}</div>
+                          <div class="text-[10px] text-slate-400 mt-1">— ${v.name} • ${v.date}</div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : `
+                    <div class="space-y-2.5">
+                      ${entries.map(([optLabel, cnt]) => {
+                        const pct = Math.round((cnt / vals.length) * 100);
+                        return `
+                          <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                              <span class="text-slate-700 dark:text-slate-200">${optLabel}</span>
+                              <span class="text-brand-700 dark:text-gold-400">${pct}% (${cnt})</span>
+                            </div>
+                            <div class="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                              <div class="h-full bg-gradient-to-r from-brand-700 to-gold-500 rounded-full" style="width:${pct}%"></div>
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  `}
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Individual Submissions for THIS Survey -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h4 class="font-bold text-brand-900 dark:text-white"><i class="fa-solid fa-users text-gold-500 mr-2"></i>Individual Responses (${resCount})</h4>
+            </div>
+            ${resCount === 0 ? `<div class="p-8 text-center text-xs text-slate-400">No submissions recorded for this survey yet.</div>` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 dark:bg-slate-950 text-slate-500 uppercase border-b border-slate-200 dark:border-slate-800">
+                    <tr><th class="px-4 py-3">Respondent</th><th class="px-4 py-3">Date</th><th class="px-4 py-3">Preview</th><th class="px-4 py-3 text-right">Actions</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    ${resList.map(r => `
+                      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="px-4 py-3 font-semibold">${r.respondentName}${r.respondentEmail && r.respondentEmail !== r.respondentName ? `<div class="text-[10px] text-slate-400 font-normal">${r.respondentEmail}</div>` : ''}</td>
+                        <td class="px-4 py-3 text-slate-500">${r.date}</td>
+                        <td class="px-4 py-3 text-slate-500 max-w-xs truncate">${Object.values(r.answers || {}).join(' • ')}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                          <button onclick="viewResponseDetail('${r.id}')" class="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-gold-300 font-semibold mr-1">View</button>
+                          <button onclick="printCertificate('${r.id}')" class="px-2.5 py-1 rounded-lg bg-gold-50 dark:bg-gold-900/30 text-gold-700 dark:text-gold-300 font-semibold"><i class="fa-solid fa-award"></i></button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
           </div>
         </div>
       `;
@@ -1845,8 +2022,6 @@
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
       });
 
-      const anonCount = resList.filter(r => r.respondentName === 'Anonymous').length;
-      const namedCount = resCount - anonCount;
       state.charts.pie = new Chart(document.getElementById('analytics-pie'), {
         type: 'doughnut',
         data: {
