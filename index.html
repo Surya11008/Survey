@@ -1329,7 +1329,7 @@
                   </label>
                   <label class="flex items-center gap-2 pt-2 cursor-pointer sm:col-span-2">
                     <input type="checkbox" ${survey.hideName ? 'checked' : ''} onchange="updateSurveyMeta('hideName', this.checked)" class="rounded accent-emerald-600" />
-                    <span class="font-medium">Hide Name Box (Auto-pick ?u= Gmail or Remembered Google Session)</span>
+                    <span class="font-medium">Hide Name Box (Auto-capture Gmail via Google Sign-In or ?u= link)</span>
                   </label>
                 </div>
               </div>
@@ -2352,7 +2352,7 @@
                   const daysLeft = r.deletedAt ? Math.max(1, Math.ceil((TRASH_RETENTION_MS - (Date.now() - r.deletedAt)) / (24 * 60 * 60 * 1000))) : 30;
                   return `
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <td class="px-4 py-3 font-semibold text-brand-900 dark:text-white">${r.respondentName}</td>
+                      <td class="px-4 py-3 font-semibold text-brand-900 dark:text-white">${r.respondentName}${r.respondentEmail && r.respondentEmail !== r.respondentName ? `<div class="text-[11px] text-slate-400 font-normal">${r.respondentEmail}</div>` : ''}</td>
                       <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">${s?.title || r.surveyId}</td>
                       <td class="px-4 py-3 text-xs ${isTrash ? 'text-rose-600 font-bold' : 'text-slate-500'} whitespace-nowrap">${isTrash ? `${daysLeft} days left` : getDisplayTimestamp(r)}</td>
                       <td class="px-4 py-3 text-xs text-slate-500 truncate max-w-[200px]">${preview}</td>
@@ -3940,8 +3940,31 @@
 
       document.title = `${s.title} — SNI Survey Pro`;
       const t = I18N[s.language || state.language] || I18N.en;
-      document.title = `${s.title} — SNI Survey Pro`;
       const autoIdentity = getAutoCapturedIdentity();
+
+      // If survey is NOT anonymous and Hide Name Box is ON (or Google Sign-In required), and we don't have their Gmail yet ->
+      // Prompt 1-tap Google Sign-In so their real Gmail is 100% captured (never "Guest Respondent")
+      if (!s.anonymous && (s.hideName || s.requireGoogleLogin) && !autoIdentity) {
+        page.innerHTML = `
+          <div class="max-w-md mx-auto mt-10 bg-white dark:bg-slate-900 rounded-2xl p-7 border-t-4 border-t-gold-500 border border-slate-200 dark:border-slate-800 shadow-2xl text-center space-y-4 fade-in">
+            <img src="sni-pro-icon-192.png" alt="SNI Survey Pro" class="w-14 h-14 mx-auto rounded-2xl shadow-md border border-gold-400/40" />
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-gold-600">SNI Survey Pro</div>
+              <h1 class="text-xl font-extrabold text-brand-900 dark:text-white mt-1 leading-snug">${s.title}</h1>
+              ${s.description ? `<p class="text-xs text-slate-500 mt-1.5">${s.description}</p>` : ''}
+            </div>
+            <div class="pt-2 space-y-3">
+              <button onclick="handleGoogleSignIn()" class="w-full bg-gradient-to-r from-brand-800 to-brand-950 hover:from-brand-700 hover:to-brand-900 text-white font-bold py-3 px-4 rounded-xl text-sm shadow-lg border border-gold-400/50 transition flex items-center justify-center gap-2.5">
+                <i class="fa-brands fa-google text-gold-400 text-base"></i>
+                <span>Continue with Google to Start</span>
+              </button>
+              <p class="text-[11px] text-slate-400">One-time 1-tap verification. Your response will be recorded securely.</p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       const shouldHideName = Boolean(s.anonymous || s.hideName || autoIdentity);
 
       page.innerHTML = `
