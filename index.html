@@ -2383,7 +2383,7 @@
       if (!r) return;
       document.getElementById('response-detail-body').innerHTML = `
         <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 flex flex-wrap justify-between gap-2 text-xs">
-          <span><strong>Respondent:</strong> ${r.respondentName}</span>
+          <span><strong>Respondent:</strong> ${r.respondentName}${r.respondentEmail && r.respondentEmail !== r.respondentName ? ` <span class="text-slate-400">(${r.respondentEmail})</span>` : ''}</span>
           <span><strong>Date &amp; Time:</strong> ${getDisplayTimestamp(r)}</span>
         </div>
         ${Object.entries(r.answers).map(([qid, val]) => {
@@ -3582,6 +3582,24 @@
 
       const totalVotes = poll.options.reduce((a, b) => a + b.votes, 0);
       document.title = `${poll.question} — SNI Survey Pro`;
+
+      if (poll.anonymous === false && !getAutoCapturedIdentity() && !window.publicPollVoted) {
+        page.innerHTML = `
+          <div class="max-w-md mx-auto mt-10 bg-white dark:bg-slate-900 rounded-2xl p-7 border-t-4 border-t-gold-500 border border-slate-200 dark:border-slate-800 shadow-2xl text-center space-y-4 fade-in">
+            <img src="sni-pro-icon-192.png" alt="SNI Survey Pro" class="w-14 h-14 mx-auto rounded-2xl shadow-md border border-gold-400/40" />
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-gold-600">SNI Survey Pro • Live Poll</div>
+              <h1 class="text-xl font-extrabold text-brand-900 dark:text-white mt-1 leading-snug">${poll.question}</h1>
+            </div>
+            <button onclick="handleGoogleSignIn()" class="w-full bg-gradient-to-r from-brand-800 to-brand-950 hover:from-brand-700 hover:to-brand-900 text-white font-bold py-3 px-4 rounded-xl text-sm shadow-lg border border-gold-400/50 transition flex items-center justify-center gap-2.5">
+              <i class="fa-brands fa-google text-gold-400 text-base"></i>
+              <span>Continue with Google to Vote</span>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
       page.innerHTML = `
         <div class="max-w-xl mx-auto mt-10 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border-t-4 border-t-gold-500 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5 fade-in">
           <div class="flex items-center justify-between gap-2">
@@ -3991,7 +4009,7 @@
                   <input id="public-respondent-name" type="text" placeholder="Enter your full name" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
                 <div>
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Your Email (Saves result in your login)</label>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Your Email <span class="text-rose-500">*</span></label>
                   <input id="public-respondent-email" type="email" placeholder="you@gmail.com" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
               </div>
@@ -4030,8 +4048,9 @@
       const autoIdentity = getAutoCapturedIdentity();
       const nameEl = document.getElementById('public-respondent-name');
       const emailEl = document.getElementById('public-respondent-email');
-      if (!s.anonymous && !s.hideName && !autoIdentity && nameEl && !nameEl.value.trim()) {
-        return showToast('Please enter your name before submitting.', 'warning');
+      if (!s.anonymous && !s.hideName && !autoIdentity) {
+        if (nameEl && !nameEl.value.trim()) return showToast('Please enter your name before submitting.', 'warning');
+        if (emailEl && (!emailEl.value.trim() || !emailEl.value.includes('@'))) return showToast('Please enter a valid Gmail / email address.', 'warning');
       }
 
       const answers = {};
