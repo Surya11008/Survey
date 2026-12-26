@@ -636,6 +636,8 @@
     const stateDocRef = doc(db, 'survey_attendance_data', 'aurasurvey_pro_state');
 
     let isRemoteApply = false;
+    let hasCloudLoaded = false;
+    let lastKnownCloudCounts = { surveys: 0, responses: 0, polls: 0 };
     let saveTimer = null;
 
     function setDbBadge(online, text) {
@@ -647,8 +649,13 @@
       pill.innerHTML = `<span class="w-2 h-2 rounded-full ${online ? 'bg-emerald-500' : 'bg-amber-500'} animate-pulse"></span>${text}`;
     }
 
-    window.syncCloudState = function () {
-      if (isRemoteApply) return;
+    window.syncCloudState = function (opts = {}) {
+      if (isRemoteApply || !hasCloudLoaded) return;
+      // Safety guard: never accidentally wipe non-empty cloud data with empty arrays unless explicit Reset
+      if (!opts.allowClear && lastKnownCloudCounts.surveys > 0 && window.state.surveys.length === 0 && window.state.responses.length === 0) {
+        console.warn('Blocked accidental empty cloud overwrite!');
+        return;
+      }
       clearTimeout(saveTimer);
       saveTimer = setTimeout(async () => {
         try {
@@ -662,6 +669,11 @@
             userSharedResults: window.state.userSharedResults || {},
             updatedAt: new Date().toISOString()
           }, { merge: true });
+          lastKnownCloudCounts = {
+            surveys: window.state.surveys.length,
+            responses: window.state.responses.length,
+            polls: window.state.polls.length
+          };
           setDbBadge(true, 'Firebase Live');
         } catch (err) {
           console.warn('Cloud sync error:', err);
@@ -692,6 +704,8 @@
       stateDocRef,
       (snap) => {
         setDbBadge(true, 'Firebase Live');
+        hasCloudLoaded = true;
+        window.hasCloudLoaded = true;
         if (!snap.exists()) return;
         const data = snap.data();
         isRemoteApply = true;
@@ -702,6 +716,11 @@
         if (Array.isArray(data.users)) window.state.users = data.users;
         if (Array.isArray(data.activities)) window.state.activities = data.activities;
         if (data.userSharedResults && typeof data.userSharedResults === 'object') window.state.userSharedResults = data.userSharedResults;
+        lastKnownCloudCounts = {
+          surveys: window.state.surveys.length,
+          responses: window.state.responses.length,
+          polls: window.state.polls.length
+        };
         if (typeof window.routeAppView === 'function') window.routeAppView(true);
         isRemoteApply = false;
       },
@@ -814,8 +833,8 @@
     };
     const state = window.state;
 
-    function persistCloud() {
-      if (typeof window.syncCloudState === 'function') window.syncCloudState();
+    function persistCloud(opts = {}) {
+      if (typeof window.syncCloudState === 'function') window.syncCloudState(opts);
     }
 
     // ==================== UTILITIES & TOASTS ====================
@@ -3321,7 +3340,7 @@
       state.activities = [];
       state.activeBuilderSurveyId = null;
       state.analyticsSurveyId = null;
-      persistCloud();
+      persistCloud({ allowClear: true });
       showToast('All data cleared & synced to Firebase!', 'success');
       switchTab('dashboard');
     }
@@ -3344,7 +3363,7 @@
     }
 
     function grantSharedResultToUser(email, surveyId) {
-      if (!email || !surveyId) return;
+      if (!email || !surveyId || !window.hasCloudLoaded) return;
       const key = email.trim().toLowerCase();
       state.userSharedResults = state.userSharedResults || {};
       const list = Array.isArray(state.userSharedResults[key]) ? state.userSharedResults[key] : [];
