@@ -361,7 +361,8 @@
       </div>
       <div class="flex gap-2 mb-4">
         <input id="share-link-input" readonly type="text" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-mono" />
-        <button onclick="copyShareLink()" class="bg-brand-800 hover:bg-brand-900 text-white px-3.5 py-2 rounded-xl text-xs font-semibold">Copy</button>
+        <button onclick="copyShareLink()" class="bg-brand-800 hover:bg-brand-900 text-white px-3 py-2 rounded-xl text-xs font-semibold">Copy</button>
+        <button onclick="copyShareWithTitle()" class="bg-gold-500 hover:bg-gold-600 text-brand-950 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap" title="Copy with SNI Survey Pro + Title">Copy + Title</button>
       </div>
       <div class="border-t border-slate-200 dark:border-slate-800 pt-3 mb-4">
         <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Personalized Member Link (No Name / No Login)</label>
@@ -1966,11 +1967,28 @@
       showToast('Result View Link copied! Share with users.', 'success');
     }
 
-    function shareFormattedLinkWhatsApp() {
-      const title = document.getElementById('share-survey-title')?.textContent || 'SNI Survey';
+    function copyShareWithTitle() {
+      const title = document.getElementById('share-survey-title')?.textContent || 'SNI Survey Pro';
       const link = document.getElementById('share-link-input')?.value || window.location.href;
-      const emoji = state.shareMode === 'poll' ? '📊' : '📋';
-      const text = `${emoji} *${title}*\nPlease tap the link below to participate:\n${link}\n\n— *SNI Survey Pro*`;
+      const isPoll = state.shareMode === 'poll';
+      const cleanTitle = title.replace(/^Live Poll:\s*/i, '');
+      const text = `👑 *SNI Survey Pro*\n${isPoll ? '📊' : '📋'} *${cleanTitle}*\n\n${isPoll ? 'Tap to cast your live vote:' : 'Tap to complete this survey:'}\n${link}`;
+      navigator.clipboard?.writeText(text).catch(() => {});
+      showToast('Copied with SNI Survey Pro & Title!', 'success');
+    }
+
+    function shareFormattedLinkWhatsApp() {
+      const title = document.getElementById('share-survey-title')?.textContent || 'SNI Survey Pro';
+      const link = document.getElementById('share-link-input')?.value || window.location.href;
+      const isPoll = state.shareMode === 'poll';
+      const cleanTitle = title.replace(/^Live Poll:\s*/i, '');
+      const text = `👑 *SNI Survey Pro*\n${isPoll ? '📊' : '📋'} *${cleanTitle}*\n\n${isPoll ? 'Tap to cast your live vote:' : 'Tap to complete this survey:'}\n${link}`;
+      if (navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)) {
+        navigator.share({ title: `SNI Survey Pro — ${cleanTitle}`, text: `👑 SNI Survey Pro\n${cleanTitle}`, url: link }).catch(() => {
+          window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+        });
+        return;
+      }
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }
 
@@ -3402,6 +3420,7 @@
       }
 
       const totalVotes = poll.options.reduce((a, b) => a + b.votes, 0);
+      document.title = `${poll.question} — SNI Survey Pro`;
       page.innerHTML = `
         <div class="max-w-xl mx-auto mt-10 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border-t-4 border-t-gold-500 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5 fade-in">
           <div class="flex items-center justify-between gap-2">
@@ -3760,6 +3779,7 @@
 
       document.title = `${s.title} — SNI Survey Pro`;
       const t = I18N[s.language || state.language] || I18N.en;
+      document.title = `${s.title} — SNI Survey Pro`;
       const autoIdentity = getAutoCapturedIdentity();
       const shouldHideName = Boolean(s.anonymous || s.hideName || autoIdentity);
 
