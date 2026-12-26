@@ -1890,16 +1890,18 @@
     }
 
     // ==================== 4. SHARE & QR CODE + SURVEY RUNNER ====================
+    const DYNAMIC_EMBED_BASE = 'https://sni-survey-pro.pages.dev/';
+
     function openShareModal(surveyId) {
       const s = state.surveys.find(i => i.id === surveyId);
       if (!s) return;
       state.shareMode = 'survey';
       state.shareSurveyId = surveyId;
       document.getElementById('share-survey-title').textContent = s.title;
-      const link = `${window.location.origin}${window.location.pathname}?survey=${surveyId}`;
+      const link = `${DYNAMIC_EMBED_BASE}?survey=${surveyId}`;
       document.getElementById('share-link-input').value = link;
       const resLinkEl = document.getElementById('share-result-link-input');
-      if (resLinkEl) resLinkEl.value = `${window.location.origin}${window.location.pathname}?result=${surveyId}`;
+      if (resLinkEl) resLinkEl.value = `${DYNAMIC_EMBED_BASE}?result=${surveyId}`;
       const btn = document.getElementById('share-modal-open-btn');
       if (btn) btn.innerHTML = '<i class="fa-solid fa-play mr-1.5"></i>Open Survey Runner';
       const qrEl = document.getElementById('qrcode-container');
@@ -1918,10 +1920,10 @@
       state.shareMode = 'poll';
       state.sharePollId = pollId;
       document.getElementById('share-survey-title').textContent = `Live Poll: ${p.question}`;
-      const link = `${window.location.origin}${window.location.pathname}?poll=${pollId}`;
+      const link = `${DYNAMIC_EMBED_BASE}?poll=${pollId}`;
       document.getElementById('share-link-input').value = link;
       const resLinkEl = document.getElementById('share-result-link-input');
-      if (resLinkEl) resLinkEl.value = `${window.location.origin}${window.location.pathname}?poll_result=${pollId}`;
+      if (resLinkEl) resLinkEl.value = `${DYNAMIC_EMBED_BASE}?poll_result=${pollId}`;
       const btn = document.getElementById('share-modal-open-btn');
       if (btn) btn.innerHTML = '<i class="fa-solid fa-square-poll-vertical mr-1.5"></i>Open Live Poll';
       const qrEl = document.getElementById('qrcode-container');
@@ -1955,7 +1957,7 @@
       const email = (document.getElementById('share-member-email')?.value || '').trim();
       if (!email) return showToast('Enter member Gmail or Name first', 'warning');
       const param = state.shareMode === 'poll' ? `poll=${state.sharePollId}` : `survey=${state.shareSurveyId}`;
-      const link = `${window.location.origin}${window.location.pathname}?${param}&u=${encodeURIComponent(email)}`;
+      const link = `${DYNAMIC_EMBED_BASE}?${param}&u=${encodeURIComponent(email)}`;
       navigator.clipboard?.writeText(link).catch(() => {});
       showToast(`Personalized ${state.shareMode === 'poll' ? 'poll' : 'survey'} link copied for ${email}!`, 'success');
     }

@@ -1,9 +1,12 @@
-// Cloudflare Pages Function — Dynamic Open Graph Embeds for SNI Survey Pro
-// Automatically injects the exact Survey / Poll Title & Description into og:title / og:description
-// whenever WhatsApp, Telegram, Facebook, or iMessage fetches ?survey=, ?poll=, ?result=, or ?poll_result=
+// Cloudflare Pages Function — Dynamic Open Graph Embeds + Instant Redirect to s.sni.org.in
+// 1. Link preview bots (WhatsApp, Telegram, Facebook, iMessage, etc.) receive dynamic og:title, og:description & og:image.
+// 2. Real human visitors tapping the shared link on sni-survey-pro.pages.dev are instantly redirected to https://s.sni.org.in/...
 
 const FIRESTORE_DOC_URL =
   'https://firestore.googleapis.com/v1/projects/sni-org-in/databases/(default)/documents/survey_attendance_data/aurasurvey_pro_state';
+
+const BOT_UA_REGEX =
+  /whatsapp|telegram|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|discordbot|applebot|imessage|embedly|skypeuripreview|pinterest|vkshare|googlebot|bingbot|duckduckbot|preview/i;
 
 function extractString(field) {
   return field && typeof field.stringValue === 'string' ? field.stringValue : '';
@@ -21,13 +24,12 @@ function findItemMeta(docJson, params) {
     for (const entry of arr) {
       const f = entry?.mapValue?.fields;
       if (f && extractString(f.id) === surveyId) {
-        const title = extractString(f.title) || 'SNI Survey Pro';
-        const desc = extractString(f.description) ||
+        const title = extractString(f.title).trim() || 'SNI Survey Pro';
+        const desc = extractString(f.description).trim() ||
           (params.get('result') ? 'Tap to view shared survey results on SNI Survey Pro.' : 'Tap to complete this survey on SNI Survey Pro.');
         return {
           title: `${title} — SNI Survey Pro`,
-          description: desc,
-          isResult: Boolean(params.get('result'))
+          description: desc
         };
       }
     }
@@ -38,13 +40,12 @@ function findItemMeta(docJson, params) {
     for (const entry of arr) {
       const f = entry?.mapValue?.fields;
       if (f && extractString(f.id) === pollId) {
-        const question = extractString(f.question) || 'Live Poll';
+        const question = extractString(f.question).trim() || 'Live Poll';
         return {
           title: `${question} — SNI Survey Pro`,
           description: params.get('poll_result')
             ? 'Tap to view live poll results on SNI Survey Pro.'
-            : 'Tap to cast your live vote on SNI Survey Pro.',
-          isResult: Boolean(params.get('poll_result'))
+            : 'Tap to cast your live vote on SNI Survey Pro.'
         };
       }
     }
@@ -60,6 +61,14 @@ export async function onRequest(context) {
     url.searchParams.has('poll') ||
     url.searchParams.has('result') ||
     url.searchParams.has('poll_result');
+
+  const ua = context.request.headers.get('user-agent') || '';
+  const isBot = BOT_UA_REGEX.test(ua);
+
+  // Real human user opening a shared link on pages.dev -> instant redirect to main s.sni.org.in domain
+  if (hasShareParam && !isBot && url.hostname.endsWith('.pages.dev')) {
+    return Response.redirect(`https://s.sni.org.in/${url.search}`, 302);
+  }
 
   const response = await context.next();
   if (!hasShareParam) return response;
