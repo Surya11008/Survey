@@ -661,9 +661,11 @@
         try {
           await setDoc(stateDocRef, {
             surveys: window.state.surveys,
+            trashSurveys: window.state.trashSurveys || [],
             responses: window.state.responses,
             trashResponses: window.state.trashResponses || [],
             polls: window.state.polls,
+            trashPolls: window.state.trashPolls || [],
             users: window.state.users,
             activities: window.state.activities,
             userSharedResults: window.state.userSharedResults || {},
@@ -710,9 +712,11 @@
         const data = snap.data();
         isRemoteApply = true;
         if (Array.isArray(data.surveys)) window.state.surveys = data.surveys;
+        if (Array.isArray(data.trashSurveys)) window.state.trashSurveys = data.trashSurveys;
         if (Array.isArray(data.responses)) window.state.responses = data.responses;
         if (Array.isArray(data.trashResponses)) window.state.trashResponses = data.trashResponses;
         if (Array.isArray(data.polls)) window.state.polls = data.polls;
+        if (Array.isArray(data.trashPolls)) window.state.trashPolls = data.trashPolls;
         if (Array.isArray(data.users)) window.state.users = data.users;
         if (Array.isArray(data.activities)) window.state.activities = data.activities;
         if (data.userSharedResults && typeof data.userSharedResults === 'object') window.state.userSharedResults = data.userSharedResults;
@@ -818,7 +822,11 @@
       surveys: [],
       responses: [],
       trashResponses: [],
+      trashSurveys: [],
+      trashPolls: [],
       responseViewMode: 'active',
+      surveyViewMode: 'active',
+      pollViewMode: 'active',
       polls: [],
       users: [],
       userSharedResults: {},
@@ -1820,20 +1828,89 @@
       renderActiveTab();
     }
     function deleteSurvey(id) {
-      state.surveys = state.surveys.filter(s => s.id !== id);
-      if (state.activeBuilderSurveyId === id && state.surveys.length) state.activeBuilderSurveyId = state.surveys[0].id;
+      const s = state.surveys.find(i => i.id === id);
+      if (!s) return;
+      if (!confirm(`Confirm delete?\n\nMove survey "${s.title}" to Trash? (You can restore it within 30 days.)`)) return;
+      state.surveys = state.surveys.filter(i => i.id !== id);
+      state.trashSurveys = Array.isArray(state.trashSurveys) ? state.trashSurveys : [];
+      state.trashSurveys.unshift({ ...s, deletedAt: Date.now() });
+      if (state.activeBuilderSurveyId === id) state.activeBuilderSurveyId = state.surveys[0]?.id || null;
+      logActivity(`Moved survey "${s.title}" to Trash`, 'fa-trash', 'text-rose-500');
+      persistCloud({ allowClear: true });
+      showToast('Survey moved to Trash (recoverable for 30 days)', 'warning');
+      renderActiveTab();
+    }
+
+    function restoreSurveyFromTrash(id) {
+      state.trashSurveys = Array.isArray(state.trashSurveys) ? state.trashSurveys : [];
+      const idx = state.trashSurveys.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const item = { ...state.trashSurveys[idx] };
+      delete item.deletedAt;
+      state.trashSurveys.splice(idx, 1);
+      state.surveys.unshift(item);
+      state.activeBuilderSurveyId = item.id;
+      logActivity(`Restored survey "${item.title}" from Trash`, 'fa-rotate-left', 'text-emerald-500');
       persistCloud();
-      showToast('Survey removed', 'warning');
+      showToast(`Survey "${item.title}" restored!`, 'success');
+      renderActiveTab();
+    }
+
+    function permanentlyDeleteSurvey(id) {
+      state.trashSurveys = Array.isArray(state.trashSurveys) ? state.trashSurveys : [];
+      const item = state.trashSurveys.find(i => i.id === id);
+      if (!item) return;
+      if (!confirm(`Permanently delete survey "${item.title}"?\n\nThis CANNOT be undone.`)) return;
+      state.trashSurveys = state.trashSurveys.filter(i => i.id !== id);
+      persistCloud({ allowClear: true });
+      showToast('Survey permanently deleted', 'error');
       renderActiveTab();
     }
 
     // ==================== 3. MY SURVEYS & TEMPLATES ====================
     function renderSurveys(el) {
+      purgeExpiredTrash();
+      const trashSurveys = Array.isArray(state.trashSurveys) ? state.trashSurveys : [];
+      const isTrash = state.surveyViewMode === 'trash';
       el.innerHTML = `
         <div class="space-y-6 fade-in">
           <div>
-            <h3 class="font-bold text-lg text-brand-900 dark:text-white mb-3">Your Surveys</h3>
-            ${state.surveys.length === 0 ? `<div class="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">No surveys created yet. Click <strong>New Survey</strong> above or pick a template below.</div>` : `
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <button onclick="state.surveyViewMode='active'; renderActiveTab();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${!isTrash ? 'bg-brand-900 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'}">
+                  <i class="fa-solid fa-folder-open text-gold-400 mr-1.5"></i>Your Surveys (${state.surveys.length})
+                </button>
+                <button onclick="state.surveyViewMode='trash'; renderActiveTab();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${isTrash ? 'bg-rose-600 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-rose-600'}">
+                  <i class="fa-solid fa-trash-can mr-1.5"></i>Trash • 30-Day Bin (${trashSurveys.length})
+                </button>
+              </div>
+              ${isTrash ? `<span class="text-xs text-slate-500"><i class="fa-solid fa-clock-rotate-left text-rose-500 mr-1"></i>Deleted surveys auto-delete after 30 days.</span>` : ''}
+            </div>
+
+            ${isTrash ? (
+              trashSurveys.length === 0 ? `<div class="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">Survey Trash bin is empty.</div>` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                ${trashSurveys.map(s => {
+                  const daysLeft = s.deletedAt ? Math.max(1, Math.ceil((TRASH_RETENTION_MS - (Date.now() - s.deletedAt)) / (24 * 60 * 60 * 1000))) : 30;
+                  return `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-rose-200 dark:border-rose-900/60 shadow-sm flex flex-col justify-between gap-4">
+                      <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">${daysLeft} days left</span>
+                          <span class="text-xs text-slate-400">${(s.questions || []).length} Qs</span>
+                        </div>
+                        <h4 class="font-bold text-brand-900 dark:text-white text-base leading-snug">${s.title}</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">${s.description || ''}</p>
+                      </div>
+                      <div class="flex gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="restoreSurveyFromTrash('${s.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 rounded-lg transition"><i class="fa-solid fa-rotate-left mr-1"></i>Restore</button>
+                        <button onclick="permanentlyDeleteSurvey('${s.id}')" class="flex-1 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 text-xs font-bold py-2 rounded-lg transition"><i class="fa-solid fa-trash mr-1"></i>Delete Forever</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>`
+            ) : state.surveys.length === 0 ? `<div class="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">No surveys created yet. Click <strong>New Survey</strong> above or pick a template below.</div>` : `
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               ${state.surveys.map(s => {
                 const count = state.responses.filter(r => r.surveyId === s.id).length;
@@ -2143,10 +2220,14 @@
 
     function purgeExpiredTrash() {
       if (!Array.isArray(state.trashResponses)) state.trashResponses = [];
+      if (!Array.isArray(state.trashSurveys)) state.trashSurveys = [];
+      if (!Array.isArray(state.trashPolls)) state.trashPolls = [];
       const now = Date.now();
-      const before = state.trashResponses.length;
+      const b1 = state.trashResponses.length, b2 = state.trashSurveys.length, b3 = state.trashPolls.length;
       state.trashResponses = state.trashResponses.filter(item => !item.deletedAt || (now - item.deletedAt) < TRASH_RETENTION_MS);
-      if (state.trashResponses.length !== before) persistCloud();
+      state.trashSurveys = state.trashSurveys.filter(item => !item.deletedAt || (now - item.deletedAt) < TRASH_RETENTION_MS);
+      state.trashPolls = state.trashPolls.filter(item => !item.deletedAt || (now - item.deletedAt) < TRASH_RETENTION_MS);
+      if (state.trashResponses.length !== b1 || state.trashSurveys.length !== b2 || state.trashPolls.length !== b3) persistCloud();
     }
 
     function moveResponseToTrash(resId) {
@@ -3082,14 +3163,45 @@
     // ==================== 7. LIVE POLLS & MARKETPLACE ====================
     function renderPollsAndMarket(el) {
       const publicSurveys = state.surveys.filter(s => s.isPublic);
+      purgeExpiredTrash();
+      const trashPolls = Array.isArray(state.trashPolls) ? state.trashPolls : [];
+      const isPollTrash = state.pollViewMode === 'trash';
       el.innerHTML = `
         <div class="space-y-6 fade-in">
           <div>
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-bold text-lg text-brand-900 dark:text-white"><i class="fa-solid fa-bolt text-gold-500 mr-2"></i>Live Anonymous Polls</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <button onclick="state.pollViewMode='active'; renderActiveTab();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${!isPollTrash ? 'bg-brand-900 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'}">
+                  <i class="fa-solid fa-bolt text-gold-400 mr-1.5"></i>Live Polls (${state.polls.length})
+                </button>
+                <button onclick="state.pollViewMode='trash'; renderActiveTab();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${isPollTrash ? 'bg-rose-600 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-rose-600'}">
+                  <i class="fa-solid fa-trash-can mr-1.5"></i>Trash • 30-Day Bin (${trashPolls.length})
+                </button>
+              </div>
               <button onclick="createNewPoll()" class="bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold px-3.5 py-2 rounded-xl"><i class="fa-solid fa-plus text-gold-400 mr-1"></i>New Poll</button>
             </div>
-            ${state.polls.length === 0 ? `<div class="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">No live polls yet. Click "New Poll" to create one.</div>` : `
+            ${isPollTrash ? (
+              trashPolls.length === 0 ? `<div class="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">Poll Trash bin is empty.</div>` : `
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                ${trashPolls.map(poll => {
+                  const daysLeft = poll.deletedAt ? Math.max(1, Math.ceil((TRASH_RETENTION_MS - (Date.now() - poll.deletedAt)) / (24 * 60 * 60 * 1000))) : 30;
+                  const votes = (poll.options || []).reduce((a, b) => a + (b.votes || 0), 0);
+                  return `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-rose-200 dark:border-rose-900/60 shadow-sm space-y-3">
+                      <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">${daysLeft} days left</span>
+                        <span class="text-xs text-slate-400">${votes} votes</span>
+                      </div>
+                      <h4 class="font-bold text-brand-900 dark:text-white">${poll.question}</h4>
+                      <div class="flex gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="restorePollFromTrash('${poll.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 rounded-lg"><i class="fa-solid fa-rotate-left mr-1"></i>Restore</button>
+                        <button onclick="permanentlyDeletePoll('${poll.id}')" class="flex-1 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 text-xs font-bold py-2 rounded-lg"><i class="fa-solid fa-trash mr-1"></i>Delete Forever</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>`
+            ) : state.polls.length === 0 ? `<div class="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">No live polls yet. Click "New Poll" to create one.</div>` : `
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
               ${state.polls.map(poll => {
                 const total = poll.options.reduce((a, b) => a + b.votes, 0) || 1;
@@ -3163,10 +3275,38 @@
     }
 
     function deletePoll(pollId) {
-      if (!confirm('Delete this live poll?')) return;
+      const p = state.polls.find(i => i.id === pollId);
+      if (!p) return;
+      if (!confirm(`Confirm delete?\n\nMove live poll "${p.question}" to Trash? (You can restore it within 30 days.)`)) return;
       state.polls = state.polls.filter(i => i.id !== pollId);
+      state.trashPolls = Array.isArray(state.trashPolls) ? state.trashPolls : [];
+      state.trashPolls.unshift({ ...p, deletedAt: Date.now() });
+      persistCloud({ allowClear: true });
+      showToast('Live poll moved to Trash (recoverable for 30 days)', 'warning');
+      renderActiveTab();
+    }
+
+    function restorePollFromTrash(pollId) {
+      state.trashPolls = Array.isArray(state.trashPolls) ? state.trashPolls : [];
+      const idx = state.trashPolls.findIndex(i => i.id === pollId);
+      if (idx === -1) return;
+      const item = { ...state.trashPolls[idx] };
+      delete item.deletedAt;
+      state.trashPolls.splice(idx, 1);
+      state.polls.unshift(item);
       persistCloud();
-      showToast('Live poll deleted', 'info');
+      showToast(`Live poll "${item.question}" restored!`, 'success');
+      renderActiveTab();
+    }
+
+    function permanentlyDeletePoll(pollId) {
+      state.trashPolls = Array.isArray(state.trashPolls) ? state.trashPolls : [];
+      const item = state.trashPolls.find(i => i.id === pollId);
+      if (!item) return;
+      if (!confirm(`Permanently delete live poll "${item.question}"?\n\nThis CANNOT be undone.`)) return;
+      state.trashPolls = state.trashPolls.filter(i => i.id !== pollId);
+      persistCloud({ allowClear: true });
+      showToast('Live poll permanently deleted', 'error');
       renderActiveTab();
     }
 
