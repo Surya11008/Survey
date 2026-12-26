@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sni-survey-pro-v4';
+const CACHE_NAME = 'sni-survey-pro-v5';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

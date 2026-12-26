@@ -6,9 +6,9 @@
   <title>SNI Survey Pro</title>
 
   <!-- PWA App Manifest & Mobile App Icons -->
-  <link rel="manifest" href="manifest.json?v=4" />
-  <link rel="icon" type="image/png" href="crown-icon-192.png" />
-  <link rel="apple-touch-icon" href="crown-icon-192.png" />
+  <link rel="manifest" href="manifest.json?v=5" />
+  <link rel="icon" type="image/png" href="sni-pro-icon-192.png" />
+  <link rel="apple-touch-icon" href="sni-pro-icon-192.png" />
   <meta name="theme-color" content="#0f2557" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -134,7 +134,7 @@
   <!-- Cute Mobile/Desktop PWA Install Popup with App Icon -->
   <div id="pwa-install-popup" class="hidden fixed bottom-20 lg:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-sm z-[9990] slide-up">
     <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-2xl border-2 border-gold-400/70 flex items-center gap-3">
-      <img src="crown-icon-192.png" alt="SNI Survey" class="w-12 h-12 rounded-xl shadow-md shrink-0 border border-gold-400/40" />
+      <img src="sni-pro-icon-192.png" alt="SNI Survey" class="w-12 h-12 rounded-xl shadow-md shrink-0 border border-gold-400/40" />
       <div class="flex-1 min-w-0">
         <div class="text-sm font-extrabold text-brand-900 dark:text-white leading-tight truncate">Install SNI Survey App</div>
         <div class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">Fast, cute full-screen phone app with 1-tap access</div>
@@ -161,7 +161,7 @@
       <!-- Brand Header -->
       <div class="flex items-center justify-between px-4 h-16 border-b border-brand-800/80 dark:border-slate-800 shrink-0">
         <div class="flex items-center gap-3 overflow-hidden">
-          <img src="crown-icon-192.png" alt="SNI Survey" class="w-9 h-9 rounded-xl shadow-md shrink-0 border border-gold-400/40" />
+          <img src="sni-pro-icon-192.png" alt="SNI Survey" class="w-9 h-9 rounded-xl shadow-md shrink-0 border border-gold-400/40" />
           <div class="sidebar-label truncate">
             <div class="font-bold text-base tracking-tight leading-none">SNI Survey <span class="text-gold-400">Pro</span></div>
           </div>
@@ -231,7 +231,7 @@
           <button onclick="toggleMobileSidebar(true)" class="lg:hidden w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0">
             <i class="fa-solid fa-bars text-xs"></i>
           </button>
-          <img src="crown-icon-192.png" alt="SNI" class="lg:hidden w-7 h-7 rounded-lg shadow-xs shrink-0" />
+          <img src="sni-pro-icon-192.png" alt="SNI" class="lg:hidden w-7 h-7 rounded-lg shadow-xs shrink-0" />
           <div class="min-w-0">
             <h1 id="page-title" class="text-sm sm:text-xl font-extrabold text-brand-900 dark:text-white truncate leading-tight">Dashboard</h1>
             <p id="page-subtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Overview of your surveys, activity, and real-time analytics</p>
@@ -241,7 +241,7 @@
         <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <!-- Install App Button with Icon -->
           <button id="header-install-btn" onclick="triggerPWAInstall()" class="inline-flex items-center gap-1.5 bg-gold-50 dark:bg-gold-900/30 hover:bg-gold-100 text-brand-900 dark:text-gold-300 border border-gold-400/70 text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl transition shadow-2xs" title="Install SNI Survey App on your phone">
-            <img src="crown-icon-192.png" alt="" class="w-4 h-4 rounded-sm" />
+            <img src="sni-pro-icon-192.png" alt="" class="w-4 h-4 rounded-sm" />
             <span>Install</span>
           </button>
 
@@ -3467,7 +3467,7 @@
       page.innerHTML = `
         <div class="max-w-md mx-auto mt-14 bg-white dark:bg-slate-900 rounded-2xl p-7 border-t-4 border-t-gold-500 border border-slate-200 dark:border-slate-800 shadow-2xl fade-in">
           <div class="text-center mb-6">
-            <img src="crown-icon-192.png" alt="SNI Survey" class="w-14 h-14 mx-auto rounded-2xl shadow-md mb-3 border border-gold-400/40" />
+            <img src="sni-pro-icon-192.png" alt="SNI Survey" class="w-14 h-14 mx-auto rounded-2xl shadow-md mb-3 border border-gold-400/40" />
             <h1 class="text-xl font-extrabold text-brand-900 dark:text-white">SNI Survey <span class="text-gold-500">Pro</span></h1>
             <p class="text-xs text-slate-500 mt-1">
               ${isForResult ? 'Sign in to view the shared survey results & save them to your account' : 'Sign in with your account to continue'}
