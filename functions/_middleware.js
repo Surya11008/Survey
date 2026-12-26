@@ -1,0 +1,112 @@
+// Cloudflare Pages Function — Dynamic Open Graph Embeds for SNI Survey Pro
+// Automatically injects the exact Survey / Poll Title & Description into og:title / og:description
+// whenever WhatsApp, Telegram, Facebook, or iMessage fetches ?survey=, ?poll=, ?result=, or ?poll_result=
+
+const FIRESTORE_DOC_URL =
+  'https://firestore.googleapis.com/v1/projects/sni-org-in/databases/(default)/documents/survey_attendance_data/aurasurvey_pro_state';
+
+function extractString(field) {
+  return field && typeof field.stringValue === 'string' ? field.stringValue : '';
+}
+
+function findItemMeta(docJson, params) {
+  const fields = docJson?.fields;
+  if (!fields) return null;
+
+  const surveyId = params.get('survey') || params.get('result');
+  const pollId = params.get('poll') || params.get('poll_result');
+
+  if (surveyId) {
+    const arr = fields.surveys?.arrayValue?.values || [];
+    for (const entry of arr) {
+      const f = entry?.mapValue?.fields;
+      if (f && extractString(f.id) === surveyId) {
+        const title = extractString(f.title) || 'SNI Survey Pro';
+        const desc = extractString(f.description) ||
+          (params.get('result') ? 'Tap to view shared survey results on SNI Survey Pro.' : 'Tap to complete this survey on SNI Survey Pro.');
+        return {
+          title: `${title} — SNI Survey Pro`,
+          description: desc,
+          isResult: Boolean(params.get('result'))
+        };
+      }
+    }
+  }
+
+  if (pollId) {
+    const arr = fields.polls?.arrayValue?.values || [];
+    for (const entry of arr) {
+      const f = entry?.mapValue?.fields;
+      if (f && extractString(f.id) === pollId) {
+        const question = extractString(f.question) || 'Live Poll';
+        return {
+          title: `${question} — SNI Survey Pro`,
+          description: params.get('poll_result')
+            ? 'Tap to view live poll results on SNI Survey Pro.'
+            : 'Tap to cast your live vote on SNI Survey Pro.',
+          isResult: Boolean(params.get('poll_result'))
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+export async function onRequest(context) {
+  const url = new URL(context.request.url);
+  const hasShareParam =
+    url.searchParams.has('survey') ||
+    url.searchParams.has('poll') ||
+    url.searchParams.has('result') ||
+    url.searchParams.has('poll_result');
+
+  const response = await context.next();
+  if (!hasShareParam) return response;
+
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('text/html')) return response;
+
+  try {
+    const fsRes = await fetch(FIRESTORE_DOC_URL, { cf: { cacheTtl: 15, cacheEverything: true } });
+    if (!fsRes.ok) return response;
+    const docJson = await fsRes.json();
+    const meta = findItemMeta(docJson, url.searchParams);
+    if (!meta) return response;
+
+    return new HTMLRewriter()
+      .on('title', {
+        element(el) {
+          el.setInnerContent(meta.title);
+        }
+      })
+      .on('meta[property="og:title"]', {
+        element(el) {
+          el.setAttribute('content', meta.title);
+        }
+      })
+      .on('meta[property="og:description"]', {
+        element(el) {
+          el.setAttribute('content', meta.description);
+        }
+      })
+      .on('meta[property="og:url"]', {
+        element(el) {
+          el.setAttribute('content', url.toString());
+        }
+      })
+      .on('meta[name="twitter:title"]', {
+        element(el) {
+          el.setAttribute('content', meta.title);
+        }
+      })
+      .on('meta[name="twitter:description"]', {
+        element(el) {
+          el.setAttribute('content', meta.description);
+        }
+      })
+      .transform(response);
+  } catch {
+    return response;
+  }
+}
