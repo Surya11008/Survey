@@ -72,7 +72,7 @@
   <!-- Fonts & Icons -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Chart.js -->
@@ -115,9 +115,389 @@
       #print-area { position: fixed; left: 0; top: 0; width: 100%; background: white !important; color: #0f172a !important; padding: 24px; z-index: 99999; }
       .no-print { display: none !important; }
     }
+
+    /* ==================== CINEMATIC MOVIE-TITLE INTRO ==================== */
+    #cinematic-intro {
+      position: fixed;
+      inset: 0;
+      z-index: 99998;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 48%, #102563 0%, #071233 45%, #020617 100%);
+      opacity: 1;
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #cinematic-intro.intro-exit {
+      opacity: 0;
+      transform: scale(1.06);
+      pointer-events: none;
+    }
+    #cinematic-intro.intro-done {
+      display: none !important;
+    }
+    .intro-rays {
+      position: absolute;
+      inset: -40%;
+      background: repeating-conic-gradient(
+        from 0deg at 50% 50%,
+        rgba(251, 191, 36, 0.065) 0deg 6deg,
+        transparent 6deg 22deg
+      );
+      mask-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,0.85) 0%, transparent 58%);
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,0.85) 0%, transparent 58%);
+      animation: introRaysSpin 28s linear infinite;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #cinematic-intro.intro-playing .intro-rays {
+      animation: introRaysSpin 28s linear infinite, introFadeIn 1.4s ease-out 0.1s forwards;
+    }
+    @keyframes introRaysSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .intro-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, transparent 32%, rgba(2, 6, 23, 0.85) 100%);
+      pointer-events: none;
+    }
+    .intro-letterbox {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 8vh;
+      max-height: 68px;
+      background: #000000;
+      z-index: 6;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .intro-letterbox-top { top: 0; transform: translateY(0); }
+    .intro-letterbox-bottom { bottom: 0; transform: translateY(0); }
+    #cinematic-intro.intro-exit .intro-letterbox-top { transform: translateY(-100%); }
+    #cinematic-intro.intro-exit .intro-letterbox-bottom { transform: translateY(100%); }
+
+    #intro-particles {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .intro-stage {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 0 1.25rem;
+      max-width: 100%;
+    }
+
+    .intro-icon-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+      opacity: 0;
+      transform: scale(0.45) translateY(12px);
+    }
+    #cinematic-intro.intro-playing .intro-icon-wrap {
+      animation: introCrownReveal 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+    }
+    @keyframes introCrownReveal {
+      0% { opacity: 0; transform: scale(0.4) translateY(18px); filter: brightness(0.4) blur(6px); }
+      45% { opacity: 1; filter: brightness(1.35) blur(0px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); filter: brightness(1) blur(0px); }
+    }
+    .intro-icon-glow {
+      position: absolute;
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.55) 0%, rgba(212, 175, 55, 0.18) 45%, transparent 72%);
+      filter: blur(18px);
+      animation: introGlowPulse 2.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes introGlowPulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.7; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+    .intro-ring {
+      position: absolute;
+      width: 112px;
+      height: 112px;
+      border-radius: 30px;
+      border: 2px solid rgba(251, 191, 36, 0.75);
+      opacity: 0;
+      pointer-events: none;
+    }
+    #cinematic-intro.intro-playing .intro-ring-1 {
+      animation: introRingExpand 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.4s forwards;
+    }
+    #cinematic-intro.intro-playing .intro-ring-2 {
+      animation: introRingExpand 1.8s cubic-bezier(0.16, 1, 0.3, 1) 0.65s forwards;
+    }
+    @keyframes introRingExpand {
+      0% { transform: scale(0.9); opacity: 0.85; border-width: 2.5px; }
+      100% { transform: scale(2.15); opacity: 0; border-width: 0.5px; }
+    }
+    .intro-icon-img {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      border-radius: 28px;
+      border: 2px solid rgba(251, 191, 36, 0.65);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.15) inset,
+        0 20px 60px rgba(0, 0, 0, 0.75),
+        0 0 42px rgba(251, 191, 36, 0.38);
+      object-fit: cover;
+    }
+
+    /* Anamorphic horizontal lens flare sweep */
+    .intro-flare {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 140vw;
+      height: 3px;
+      transform: translate(-50%, -50%) scaleX(0);
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(251, 191, 36, 0.25) 28%,
+        rgba(255, 252, 224, 0.98) 50%,
+        rgba(251, 191, 36, 0.25) 72%,
+        transparent 100%
+      );
+      box-shadow: 0 0 24px 6px rgba(251, 191, 36, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 6;
+    }
+    #cinematic-intro.intro-playing .intro-flare {
+      animation: introFlareSweep 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+    }
+    @keyframes introFlareSweep {
+      0% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.05); }
+      28% { opacity: 1; transform: translate(-50%, -50%) scaleX(1); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scaleX(1.35); }
+    }
+
+    .intro-title-wrap {
+      position: relative;
+      overflow: hidden;
+      padding: 0.2rem 0.5rem 0.35rem;
+    }
+    .intro-title {
+      font-family: 'Cinzel', Georgia, Cambria, serif;
+      font-weight: 800;
+      font-size: clamp(1.95rem, 6.4vw, 4.35rem);
+      line-height: 1.1;
+      letter-spacing: 0.42em;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateY(28px) scale(1.08);
+      white-space: nowrap;
+      user-select: none;
+      filter: drop-shadow(0 6px 26px rgba(0, 0, 0, 0.8));
+    }
+    #cinematic-intro.intro-playing .intro-title {
+      animation: introTitleGlide 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.72s forwards;
+    }
+    @keyframes introTitleGlide {
+      0% { opacity: 0; letter-spacing: 0.46em; transform: translateY(26px) scale(1.08); filter: blur(8px) drop-shadow(0 6px 26px rgba(0,0,0,0.8)); }
+      55% { opacity: 1; filter: blur(0px) drop-shadow(0 6px 26px rgba(0,0,0,0.85)); }
+      100% { opacity: 1; letter-spacing: 0.14em; transform: translateY(0) scale(1); filter: blur(0px) drop-shadow(0 8px 32px rgba(251, 191, 36, 0.28)); }
+    }
+    .intro-title-main {
+      background: linear-gradient(180deg, #ffffff 0%, #e8effc 52%, #9fb3d9 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .intro-title-pro {
+      background: linear-gradient(110deg, #d4af37 0%, #fff3b0 28%, #fbbf24 52%, #fff8d6 72%, #b8860b 100%);
+      background-size: 260% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    #cinematic-intro.intro-playing .intro-title-pro {
+      animation: introGoldSheen 2.1s ease-in-out 1.05s forwards;
+    }
+    @keyframes introGoldSheen {
+      0% { background-position: 140% 50%; }
+      100% { background-position: -30% 50%; }
+    }
+
+    /* Glossy light sweep across the whole title */
+    .intro-title-sheen {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        108deg,
+        transparent 0%,
+        transparent 38%,
+        rgba(255, 250, 215, 0.45) 50%,
+        transparent 62%,
+        transparent 100%
+      );
+      transform: translateX(-120%);
+      mix-blend-mode: overlay;
+      pointer-events: none;
+    }
+    #cinematic-intro.intro-playing .intro-title-sheen {
+      animation: introSheenPass 1.15s ease-in-out 1.55s forwards;
+    }
+    @keyframes introSheenPass {
+      from { transform: translateX(-120%); }
+      to { transform: translateX(130%); }
+    }
+
+    .intro-divider {
+      position: relative;
+      height: 2px;
+      width: min(72vw, 440px);
+      margin-top: 0.65rem;
+      background: linear-gradient(90deg, transparent 0%, #fbbf24 25%, #fff7cc 50%, #fbbf24 75%, transparent 100%);
+      transform: scaleX(0);
+      opacity: 0;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.7);
+    }
+    #cinematic-intro.intro-playing .intro-divider {
+      animation: introDividerDraw 1.05s cubic-bezier(0.22, 1, 0.36, 1) 1.25s forwards;
+    }
+    @keyframes introDividerDraw {
+      0% { transform: scaleX(0); opacity: 0; }
+      35% { opacity: 1; }
+      100% { transform: scaleX(1); opacity: 1; }
+    }
+
+    @keyframes introFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .intro-progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      z-index: 8;
+    }
+    .intro-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #1e40af, #d4af37, #fef08a);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.8);
+    }
+    #cinematic-intro.intro-playing .intro-progress-bar {
+      animation: introProgress 3.25s linear forwards;
+    }
+    @keyframes introProgress {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+
+    .intro-skip-btn {
+      position: absolute;
+      right: 18px;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      z-index: 9;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 248, 220, 0.9);
+      background: rgba(15, 23, 42, 0.52);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+    .intro-skip-btn:hover {
+      background: rgba(212, 175, 55, 0.28);
+      transform: scale(1.04);
+    }
+
+    @media (max-width: 640px) {
+      .intro-icon-img { width: 90px; height: 90px; border-radius: 24px; }
+      .intro-ring { width: 92px; height: 92px; border-radius: 24px; }
+      .intro-icon-glow { width: 155px; height: 155px; }
+      .intro-title { letter-spacing: 0.22em; }
+      @keyframes introTitleGlide {
+        0% { opacity: 0; letter-spacing: 0.28em; transform: translateY(20px) scale(1.06); filter: blur(6px) drop-shadow(0 6px 24px rgba(0,0,0,0.8)); }
+        55% { opacity: 1; filter: blur(0px) drop-shadow(0 6px 24px rgba(0,0,0,0.85)); }
+        100% { opacity: 1; letter-spacing: 0.09em; transform: translateY(0) scale(1); filter: blur(0px) drop-shadow(0 8px 28px rgba(251, 191, 36, 0.28)); }
+      }
+      .intro-skip-btn { bottom: calc(14px + env(safe-area-inset-bottom)); right: 14px; padding: 6px 12px; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen overflow-x-hidden">
+
+  <!-- Cinematic Movie-Title Opening Clip -->
+  <div id="cinematic-intro" aria-label="SNI Survey Pro Opening Title">
+    <div class="intro-rays"></div>
+    <canvas id="intro-particles"></canvas>
+    <div class="intro-vignette"></div>
+    <div class="intro-letterbox intro-letterbox-top"></div>
+    <div class="intro-letterbox intro-letterbox-bottom"></div>
+
+    <div class="intro-stage">
+      <div class="intro-icon-wrap">
+        <div class="intro-icon-glow"></div>
+        <div class="intro-ring intro-ring-1"></div>
+        <div class="intro-ring intro-ring-2"></div>
+        <img src="sni-pro-icon-512.png" alt="SNI Survey Pro" class="intro-icon-img" />
+        <div class="intro-flare"></div>
+      </div>
+
+      <div class="intro-title-wrap">
+        <h1 class="intro-title">
+          <span class="intro-title-main">SNI Survey </span><span class="intro-title-pro">Pro</span>
+        </h1>
+        <div class="intro-title-sheen"></div>
+      </div>
+
+      <div class="intro-divider"></div>
+    </div>
+
+    <button type="button" class="intro-skip-btn" onclick="skipCinematicIntro()">
+      Skip <i class="fa-solid fa-forward-step text-[10px]"></i>
+    </button>
+    <div class="intro-progress-track">
+      <div class="intro-progress-bar"></div>
+    </div>
+  </div>
+  <script>
+    // Hide immediately before first paint if user disabled intro or prefers reduced motion
+    (function () {
+      try {
+        var el = document.getElementById('cinematic-intro');
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var disabled = localStorage.getItem('sni_intro_enabled_v1') === '0';
+        if (el && (reduced || disabled)) el.classList.add('intro-done');
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Watermark Overlay -->
   <div id="watermark-overlay"></div>
@@ -3446,6 +3826,16 @@
               </div>
               <button onclick="toggleWatermark()" class="bg-gold-500 text-brand-950 text-xs font-bold px-4 py-2 rounded-xl">${state.watermarkEnabled ? 'Disable' : 'Enable'}</button>
             </div>
+            <div class="flex items-center justify-between gap-3 py-3 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <div class="text-sm font-semibold">Opening Movie Title Intro</div>
+                <div class="text-xs text-slate-500">Cinematic golden title clip when opening SNI Survey Pro</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="replayCinematicIntro()" class="bg-brand-50 dark:bg-brand-900/40 text-brand-800 dark:text-gold-300 border border-brand-200 dark:border-brand-700 text-xs font-bold px-3 py-2 rounded-xl"><i class="fa-solid fa-play text-gold-500 mr-1"></i>Replay</button>
+                <button onclick="toggleCinematicIntroSetting()" class="${localStorage.getItem('sni_intro_enabled_v1') === '0' ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200' : 'bg-emerald-600 text-white'} text-xs font-bold px-3 py-2 rounded-xl">${localStorage.getItem('sni_intro_enabled_v1') === '0' ? 'Off' : 'On'}</button>
+              </div>
+            </div>
             <div class="flex items-center justify-between py-3">
               <div>
                 <div class="text-sm font-semibold">Default Survey Language</div>
@@ -4160,11 +4550,130 @@
       }
     };
 
+    // ==================== CINEMATIC MOVIE-TITLE INTRO ENGINE ====================
+    let _introTimer = null;
+    let _introRemoveTimer = null;
+    let _introRafId = null;
+
+    function startIntroParticles() {
+      const canvas = document.getElementById('intro-particles');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const resize = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resize();
+
+      const W = () => window.innerWidth;
+      const H = () => window.innerHeight;
+      const count = window.innerWidth < 640 ? 48 : 85;
+      const particles = Array.from({ length: count }, (_, i) => ({
+        x: Math.random() * W(),
+        y: Math.random() * H(),
+        r: Math.random() * 2.2 + 0.6,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: -(Math.random() * 0.7 + 0.25),
+        alpha: Math.random() * 0.75 + 0.2,
+        twinkle: Math.random() * Math.PI * 2,
+        bokeh: i % 11 === 0
+      }));
+
+      const tick = () => {
+        ctx.clearRect(0, 0, W(), H());
+        const cx = W() / 2;
+        const cy = H() / 2;
+        for (const p of particles) {
+          p.x += p.vx + (p.x - cx) * 0.00055;
+          p.y += p.vy + (p.y - cy) * 0.00035;
+          p.twinkle += 0.06;
+          if (p.y < -20 || p.x < -20 || p.x > W() + 20) {
+            p.x = cx + (Math.random() - 0.5) * W() * 0.85;
+            p.y = H() + 10;
+          }
+          const a = Math.max(0.05, p.alpha * (0.65 + 0.35 * Math.sin(p.twinkle)));
+          ctx.beginPath();
+          if (p.bokeh) {
+            const rr = p.r * 5.2;
+            const grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
+            grd.addColorStop(0, `rgba(255, 224, 122, ${a * 0.32})`);
+            grd.addColorStop(1, 'rgba(255, 224, 122, 0)');
+            ctx.fillStyle = grd;
+            ctx.arc(p.x, p.y, rr, 0, Math.PI * 2);
+          } else {
+            ctx.fillStyle = `rgba(255, 238, 173, ${a})`;
+            ctx.shadowColor = 'rgba(251, 191, 36, 0.85)';
+            ctx.shadowBlur = 8;
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          }
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+        _introRafId = requestAnimationFrame(tick);
+      };
+      _introRafId = requestAnimationFrame(tick);
+    }
+
+    function stopIntroParticles() {
+      if (_introRafId) {
+        cancelAnimationFrame(_introRafId);
+        _introRafId = null;
+      }
+    }
+
+    window.skipCinematicIntro = function skipCinematicIntro() {
+      const el = document.getElementById('cinematic-intro');
+      if (!el || el.classList.contains('intro-done')) return;
+      clearTimeout(_introTimer);
+      clearTimeout(_introRemoveTimer);
+      el.classList.add('intro-exit');
+      _introRemoveTimer = setTimeout(() => {
+        stopIntroParticles();
+        el.classList.add('intro-done');
+        el.classList.remove('intro-playing', 'intro-exit');
+      }, 720);
+    };
+
+    window.playCinematicIntro = function playCinematicIntro(force = false) {
+      const el = document.getElementById('cinematic-intro');
+      if (!el) return;
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const disabled = localStorage.getItem('sni_intro_enabled_v1') === '0';
+      if (!force && (reduced || disabled)) {
+        el.classList.add('intro-done');
+        return;
+      }
+      clearTimeout(_introTimer);
+      clearTimeout(_introRemoveTimer);
+      stopIntroParticles();
+      el.classList.remove('intro-done', 'intro-exit', 'intro-playing');
+      void el.offsetWidth; // restart CSS keyframe timeline cleanly
+      el.classList.add('intro-playing');
+      startIntroParticles();
+      _introTimer = setTimeout(() => skipCinematicIntro(), 3300);
+    };
+
+    window.replayCinematicIntro = function replayCinematicIntro() {
+      playCinematicIntro(true);
+    };
+
+    window.toggleCinematicIntroSetting = function toggleCinematicIntroSetting() {
+      const currentlyOff = localStorage.getItem('sni_intro_enabled_v1') === '0';
+      localStorage.setItem('sni_intro_enabled_v1', currentlyOff ? '1' : '0');
+      showToast(currentlyOff ? 'Opening Movie Title Intro enabled!' : 'Opening Movie Title Intro turned off', 'info');
+      renderActiveTab();
+    };
+
     // ==================== INITIAL BOOT ====================
     window.addEventListener('DOMContentLoaded', () => {
+      playCinematicIntro(false);
       if (window.activeSessionUser) setActiveSessionUser(window.activeSessionUser, false);
       routeAppView();
-      setTimeout(() => showInstallPopupIfEligible(), 1800);
+      setTimeout(() => showInstallPopupIfEligible(), 3900);
     });
   </script>
 </body>
