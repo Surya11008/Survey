@@ -550,7 +550,7 @@
   <!-- Print Area (hidden except during print) -->
   <div id="print-area" class="hidden"></div>
 
-  <!-- Standalone Public Survey / Login / User Portal Page (Admin #app-shell stays hidden unless Admin11008@gmai.com is logged in) -->
+  <!-- Standalone Public Survey / Login / User Portal Page (Admin #app-shell stays hidden unless verified admin is logged in) -->
   <div id="public-survey-page" class="min-h-screen py-4 px-3 sm:py-8 sm:px-4 bg-slate-50 dark:bg-slate-950"></div>
 
   <!-- Cute Mobile/Desktop PWA Install Popup with App Icon -->
@@ -723,49 +723,27 @@
 
   <!-- ==================== MODALS ==================== -->
 
-  <!-- Auth / Login Modal -->
+  <!-- Auth / Login Modal (Verified Google Sign-In Only — no passwordless email spoofing) -->
   <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 fade-in">
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-brand-950 font-bold"><i class="fa-solid fa-shield-halved"></i></div>
           <div>
-            <h3 class="font-bold text-lg text-brand-900 dark:text-white">Account & Access</h3>
-            <p class="text-xs text-slate-500">Sign in, register, or switch active role</p>
+            <h3 class="font-bold text-lg text-brand-900 dark:text-white">Account &amp; Access</h3>
+            <p class="text-xs text-slate-500">Verified Google Sign-In via Firebase Auth</p>
           </div>
         </div>
         <button onclick="closeModal('auth-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="space-y-3">
-        <div>
-          <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Full Name</label>
-          <input id="auth-name" type="text" placeholder="Dr. Priya Sharma" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
-        </div>
-        <div>
-          <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Email Address</label>
-          <input id="auth-email" type="email" placeholder="user@sni.org.in" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
-        </div>
-        <div>
-          <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Password</label>
-          <input id="auth-password" type="password" placeholder="••••••••" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
-        </div>
-        <div>
-          <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Role</label>
-          <select id="auth-role" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500">
-            <option value="Admin">Admin (Full Access)</option>
-            <option value="Survey Creator">Survey Creator</option>
-            <option value="Manager">Manager</option>
-            <option value="Respondent">Respondent</option>
-          </select>
-        </div>
-        <div class="grid grid-cols-2 gap-2 pt-2">
-          <button onclick="handleAuthAction('login')" class="bg-brand-800 hover:bg-brand-900 text-white font-semibold py-2.5 rounded-xl text-sm transition">Sign In</button>
-          <button onclick="handleAuthAction('register')" class="bg-gold-500 hover:bg-gold-600 text-brand-950 font-semibold py-2.5 rounded-xl text-sm transition">Register</button>
-        </div>
-        <button onclick="handleGoogleSignIn()" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-semibold py-2.5 rounded-xl transition flex items-center justify-center gap-2">
-          <i class="fa-brands fa-google text-brand-600"></i> Continue with Google
+        <p class="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+          <i class="fa-solid fa-lock text-gold-500 mr-1.5"></i>Admin and result access require a verified Google account token issued by Firebase Authentication.
+        </p>
+        <button onclick="handleGoogleSignIn()" class="w-full bg-gradient-to-r from-brand-800 to-brand-950 hover:from-brand-700 hover:to-brand-900 text-white border border-gold-400/50 text-sm font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+          <i class="fa-brands fa-google text-gold-400"></i> Continue with Google
         </button>
-        <button onclick="handleAuthAction('signout')" class="w-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm py-2 rounded-xl transition">Sign Out (Guest Mode)</button>
+        <button onclick="handleAuthAction('signout')" class="w-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold py-2.5 rounded-xl transition">Sign Out</button>
       </div>
     </div>
   </div>
@@ -1075,7 +1053,6 @@
       if (isRemoteApply || !hasCloudLoaded) return;
       // Safety guard: never accidentally wipe non-empty cloud data with empty arrays unless explicit Reset
       if (!opts.allowClear && lastKnownCloudCounts.surveys > 0 && window.state.surveys.length === 0 && window.state.responses.length === 0) {
-        console.warn('Blocked accidental empty cloud overwrite!');
         return;
       }
       clearTimeout(saveTimer);
@@ -1099,8 +1076,7 @@
             polls: window.state.polls.length
           };
           setDbBadge(true, 'Firebase Live');
-        } catch (err) {
-          console.warn('Cloud sync error:', err);
+        } catch {
           setDbBadge(false, 'Local Cache');
         }
       }, 250);
@@ -1108,9 +1084,21 @@
 
     window.signedInGoogleUser = null;
     onAuthStateChanged(auth, (user) => {
-      window.signedInGoogleUser = user ? { email: user.email || '', name: user.displayName || user.email?.split('@')[0] || 'User' } : null;
-      if (window.signedInGoogleUser && typeof window.setActiveSessionUser === 'function') {
-        window.setActiveSessionUser(window.signedInGoogleUser, false);
+      if (user && user.email) {
+        window.signedInGoogleUser = {
+          uid: user.uid,
+          email: user.email,
+          emailVerified: Boolean(user.emailVerified),
+          name: user.displayName || user.email.split('@')[0] || 'User'
+        };
+        if (typeof window.setActiveSessionUser === 'function') {
+          window.setActiveSessionUser(window.signedInGoogleUser, false);
+        }
+      } else {
+        window.signedInGoogleUser = null;
+        if (typeof window.setActiveSessionUser === 'function') {
+          window.setActiveSessionUser(null, false);
+        }
       }
       if (typeof window.routeAppView === 'function') window.routeAppView();
     });
@@ -1150,8 +1138,7 @@
         if (typeof window.routeAppView === 'function') window.routeAppView(true);
         isRemoteApply = false;
       },
-      (err) => {
-        console.warn('Firestore listener error:', err);
+      () => {
         setDbBadge(false, 'Local Mode');
       }
     );
@@ -1223,15 +1210,96 @@
 
     const CHOICE_TYPES = ['multiple_choice', 'checkboxes', 'dropdown', 'image_choice', 'ranking', 'matrix', 'tag_selector', 'star_rating', 'heart_rating'];
 
+    // ==================== SECURITY HELPERS (XSS, URL, CSV, UPLOAD, RATE-LIMIT) ====================
+    function esc(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeUrl(raw, requireHttps = true) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      try {
+        const u = new URL(s);
+        if (requireHttps ? u.protocol !== 'https:' : (u.protocol !== 'https:' && u.protocol !== 'http:')) return '';
+        return u.toString();
+      } catch {
+        return '';
+      }
+    }
+
+    function safeOpenUrl(raw) {
+      const clean = safeUrl(raw, false);
+      if (!clean) return;
+      window.open(clean, '_blank', 'noopener,noreferrer');
+    }
+
+    // Prevent CSV / Excel formula injection (CWE-1236)
+    function sanitizeSpreadsheetCell(val) {
+      const s = String(val ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) return "'" + s;
+      return s;
+    }
+
+    const ALLOWED_UPLOAD_MIMES = new Set([
+      'image/png', 'image/jpeg', 'image/webp', 'application/pdf',
+      'text/plain', 'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ]);
+    const ALLOWED_UPLOAD_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'pdf', 'txt', 'doc', 'docx']);
+    const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+
+    function sanitizeFilename(name) {
+      const base = String(name || 'file').split(/[\\/]/).pop().replace(/\.\.+/g, '.').replace(/[^a-zA-Z0-9._-]/g, '_');
+      const uid = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10);
+      return `${uid}_${base.slice(0, 80)}`;
+    }
+
+    function validateUploadedFile(inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return { ok: true, value: '' };
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (!ALLOWED_UPLOAD_EXTS.has(ext) || (file.type && !ALLOWED_UPLOAD_MIMES.has(file.type))) {
+        inputEl.value = '';
+        showToast('Blocked file type. Allowed: PDF, PNG, JPG, WEBP, DOC, DOCX, TXT.', 'error');
+        return { ok: false, value: '' };
+      }
+      if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
+        inputEl.value = '';
+        showToast('File size must be between 1 byte and 5 MB.', 'error');
+        return { ok: false, value: '' };
+      }
+      return { ok: true, value: sanitizeFilename(file.name) };
+    }
+
+    // Simple client-side sliding-window rate limiter to curb accidental spam & quota abuse
+    const _rateLimitBuckets = new Map();
+    function checkRateLimit(key, maxCount, windowMs) {
+      const now = Date.now();
+      const hits = (_rateLimitBuckets.get(key) || []).filter(t => (now - t) < windowMs);
+      if (hits.length >= maxCount) return false;
+      hits.push(now);
+      _rateLimitBuckets.set(key, hits);
+      return true;
+    }
+
+    const ALLOWED_ADMIN_TABS = new Set(['dashboard', 'builder', 'surveys', 'responses', 'analytics', 'polls', 'users', 'settings']);
+    const _rawSavedTab = localStorage.getItem('sni_active_tab_v1') || 'dashboard';
+    const _rawUserTab = localStorage.getItem('sni_user_tab_v1') || 'shared';
+
     // ==================== INITIAL APPLICATION STATE (CLEAN — ZERO DEMO DATA) ====================
     window.state = {
-      activeTab: localStorage.getItem('sni_active_tab_v1') || 'dashboard',
+      activeTab: ALLOWED_ADMIN_TABS.has(_rawSavedTab) ? _rawSavedTab : 'dashboard',
       sidebarCollapsed: false,
-      theme: localStorage.getItem('sni_theme_v1') || 'light',
+      theme: localStorage.getItem('sni_theme_v1') === 'dark' ? 'dark' : 'light',
       language: localStorage.getItem('sni_lang_v1') || 'en',
-      watermarkEnabled: false,
+      watermarkEnabled: localStorage.getItem('sni_watermark_v1') !== '0',
       allowEditResponses: false,
-      currentUser: { name: 'Admin', email: 'admin@sni.org.in', role: 'Admin' },
+      currentUser: { name: 'Guest', email: '', role: 'Guest' },
       activeBuilderSurveyId: localStorage.getItem('sni_builder_id_v1') || null,
       analyticsSurveyId: localStorage.getItem('sni_analytics_id_v1') || null,
       shareSurveyId: null,
@@ -1252,7 +1320,7 @@
       polls: [],
       users: [],
       userSharedResults: {},
-      userPortalTab: localStorage.getItem('sni_user_tab_v1') || 'shared',
+      userPortalTab: _rawUserTab === 'mine' ? 'mine' : 'shared',
       userViewingResultId: localStorage.getItem('sni_user_result_id_v1') || null,
       templates: [
         { name: 'Customer Feedback', desc: 'CSAT, NPS, and support resolution checklist.', category: 'Feedback', icon: 'fa-face-smile', count: 5 },
@@ -1279,7 +1347,13 @@
       const icons = { success: 'fa-check-circle', error: 'fa-circle-exclamation', info: 'fa-circle-info', warning: 'fa-triangle-exclamation' };
       const el = document.createElement('div');
       el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl border text-sm font-medium fade-in ${colors[type] || colors.info}`;
-      el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span class="flex-1">${message}</span>`;
+      const iconEl = document.createElement('i');
+      iconEl.className = `fa-solid ${icons[type] || icons.info}`;
+      const msgEl = document.createElement('span');
+      msgEl.className = 'flex-1';
+      msgEl.textContent = String(message ?? '');
+      el.appendChild(iconEl);
+      el.appendChild(msgEl);
       container.appendChild(el);
       setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
     }
@@ -1305,15 +1379,20 @@
 
     function toggleWatermark() {
       state.watermarkEnabled = !state.watermarkEnabled;
+      localStorage.setItem('sni_watermark_v1', state.watermarkEnabled ? '1' : '0');
       updateWatermark();
       showToast(state.watermarkEnabled ? 'Security watermark enabled' : 'Security watermark disabled', 'info');
     }
 
     function updateWatermark() {
       const el = document.getElementById('watermark-overlay');
-      if (!state.watermarkEnabled) { el.style.display = 'none'; return; }
-      const text = `${state.currentUser.email} • CONFIDENTIAL`;
-      const svg = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><text x="20" y="90" fill="#1e3a8a" font-family="Inter,sans-serif" font-size="14" font-weight="bold" transform="rotate(-22 160 90)">${text}</text></svg>`);
+      if (!el) return;
+      if (!state.watermarkEnabled || !state.currentUser?.email) { el.style.display = 'none'; return; }
+      const stamp = new Date().toISOString().slice(0, 10);
+      const safeText = esc(`${state.currentUser.email} • ${stamp} • CONFIDENTIAL`);
+      const svg = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="380" height="190"><text x="16" y="100" fill="#1e3a8a" font-family="Inter,sans-serif" font-size="13" font-weight="700" transform="rotate(-22 190 95)">${safeText}</text></svg>`);
+      el.style.pointerEvents = 'none';
+      el.style.userSelect = 'none';
       el.style.backgroundImage = `url("data:image/svg+xml,${svg}")`;
       el.style.display = 'block';
     }
@@ -1417,7 +1496,7 @@
       if (!outEl || !survey) return;
 
       if (resList.length === 0) {
-        outEl.innerHTML = `<p class="text-xs text-slate-500 italic">No responses recorded yet for <strong>${survey.title}</strong>. Collect at least 1 response to generate a live summary.</p>`;
+        outEl.innerHTML = `<p class="text-xs text-slate-500 italic">No responses recorded yet for <strong>${esc(survey.title)}</strong>. Collect at least 1 response to generate a live summary.</p>`;
         return;
       }
 
@@ -1446,14 +1525,14 @@
           if (sorted.length) {
             const [topOpt, topCnt] = sorted[0];
             const pct = Math.round((topCnt / vals.length) * 100);
-            bullets.push(`<li><strong>Q${qi + 1} (${q.title}):</strong> Top answer is <span class="text-emerald-700 dark:text-emerald-300 font-bold">"${topOpt}"</span> — <strong>${topCnt}/${vals.length} members (${pct}%)</strong>.</li>`);
+            bullets.push(`<li><strong>Q${qi + 1} (${esc(q.title)}):</strong> Top answer is <span class="text-emerald-700 dark:text-emerald-300 font-bold">"${esc(topOpt)}"</span> — <strong>${topCnt}/${vals.length} members (${pct}%)</strong>.</li>`);
             plainLines.push(`• Q${qi + 1}: ${topOpt} (${topCnt}/${vals.length} — ${pct}%)`);
           }
         }
       });
 
       if (openFeedback.length) {
-        bullets.push(`<li><strong>Key Open Feedback (${openFeedback.length}):</strong> ${openFeedback.map(f => `"${f}"`).join(' • ')}</li>`);
+        bullets.push(`<li><strong>Key Open Feedback (${openFeedback.length}):</strong> ${openFeedback.map(f => `"${esc(f)}"`).join(' • ')}</li>`);
         plainLines.push(`• Open Feedback: ${openFeedback.join(' | ')}`);
       }
 
@@ -2018,8 +2097,8 @@
         : `Your response for ${s.title} has been securely recorded.`;
       const footer = ty.footer !== undefined ? ty.footer : 'You may now safely close this window.';
       const btnText = (ty.buttonText || '').trim();
-      const btnUrl = (ty.buttonUrl || '').trim();
-      const imgUrl = (ty.imageUrl || '').trim();
+      const btnUrl = safeUrl(ty.buttonUrl, true);
+      const imgUrl = safeUrl(ty.imageUrl, true);
 
       const accentMap = {
         emerald: { border: 'border-t-emerald-500', badge: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400' },
@@ -2040,28 +2119,28 @@
 
       return `
         <div class="${isCompactPreview ? 'w-full p-5' : 'max-w-xl mx-auto mt-12 p-8 sm:p-10 shadow-xl'} bg-white dark:bg-slate-900 rounded-2xl border-t-4 ${theme.border} border border-slate-200 dark:border-slate-800 text-center fade-in">
-          ${imgUrl ? `<img src="${imgUrl.replace(/"/g, '&quot;')}" alt="" class="w-full max-h-44 object-cover rounded-xl mb-4 mx-auto" onerror="this.style.display='none'" />` : ''}
+          ${imgUrl ? `<img src="${esc(imgUrl)}" alt="" class="w-full max-h-44 object-cover rounded-xl mb-4 mx-auto" onerror="this.style.display='none'" />` : ''}
           ${iconKey !== 'none' ? `
             <div class="${isCompactPreview ? 'w-12 h-12 text-xl mb-3' : 'w-16 h-16 text-3xl mb-4'} mx-auto rounded-full ${theme.badge} flex items-center justify-center">
               ${iconMap[iconKey] || iconMap.check}
             </div>
           ` : ''}
-          <h2 class="${isCompactPreview ? 'text-lg' : 'text-2xl'} font-extrabold text-brand-900 dark:text-white">${title}</h2>
-          <p class="${isCompactPreview ? 'text-xs' : 'text-sm'} text-slate-600 dark:text-slate-300 mt-2 whitespace-pre-line">${msg}</p>
+          <h2 class="${isCompactPreview ? 'text-lg' : 'text-2xl'} font-extrabold text-brand-900 dark:text-white">${esc(title)}</h2>
+          <p class="${isCompactPreview ? 'text-xs' : 'text-sm'} text-slate-600 dark:text-slate-300 mt-2 whitespace-pre-line">${esc(msg)}</p>
           ${!isCompactPreview && !s.anonymous && !s.hideName ? `<p class="text-xs text-emerald-600 dark:text-emerald-400 mt-2">Saved to your account — log in anytime to view your submission!</p>` : ''}
           <div class="flex flex-wrap items-center justify-center gap-2 mt-5">
             ${btnText && btnUrl ? `
-              <a href="${btnUrl.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-brand-800 hover:bg-brand-900 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition">
-                <span>${btnText}</span><i class="fa-solid fa-arrow-up-right-from-square text-gold-400 text-xs"></i>
+              <a href="${esc(btnUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-brand-800 hover:bg-brand-900 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition">
+                <span>${esc(btnText)}</span><i class="fa-solid fa-arrow-up-right-from-square text-gold-400 text-xs"></i>
               </a>
             ` : ''}
             ${!isCompactPreview && respId && !s.anonymous && !s.hideName ? `
-              <button onclick="printCertificate('${respId}')" class="inline-flex items-center gap-2 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-brand-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow-md transition">
+              <button onclick="printCertificate('${esc(respId)}')" class="inline-flex items-center gap-2 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-brand-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow-md transition">
                 <i class="fa-solid fa-award"></i> Download Completion Certificate
               </button>
             ` : ''}
           </div>
-          ${footer ? `<p class="text-xs text-slate-400 mt-5">${footer}</p>` : ''}
+          ${footer ? `<p class="text-xs text-slate-400 mt-5">${esc(footer)}</p>` : ''}
         </div>
       `;
     }
@@ -2321,8 +2400,8 @@
                           <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">${daysLeft} days left</span>
                           <span class="text-xs text-slate-400">${(s.questions || []).length} Qs</span>
                         </div>
-                        <h4 class="font-bold text-brand-900 dark:text-white text-base leading-snug">${s.title}</h4>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">${s.description || ''}</p>
+                        <h4 class="font-bold text-brand-900 dark:text-white text-base leading-snug">${esc(s.title)}</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">${esc(s.description || '')}</p>
                       </div>
                       <div class="flex gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                         <button onclick="restoreSurveyFromTrash('${s.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 rounded-lg transition"><i class="fa-solid fa-rotate-left mr-1"></i>Restore</button>
@@ -2344,8 +2423,8 @@
                         <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${badge}">${s.status}</span>
                         <span class="text-xs text-slate-400">${s.questions.length} Qs • ${count} Resp</span>
                       </div>
-                      <h4 class="font-bold text-brand-900 dark:text-white text-base leading-snug">${s.title}</h4>
-                      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">${s.description}</p>
+                      <h4 class="font-bold text-brand-900 dark:text-white text-base leading-snug">${esc(s.title)}</h4>
+                      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">${esc(s.description || '')}</p>
                     </div>
                     <div class="flex flex-wrap gap-1.5 pt-3 border-t border-slate-100 dark:border-slate-800">
                       <button onclick="openSurveyDashboard('${s.id}')" class="w-full bg-gradient-to-r from-brand-800 to-brand-950 hover:from-brand-700 hover:to-brand-900 text-white text-xs font-bold py-2 rounded-lg border border-gold-400/40 transition mb-0.5">
@@ -2458,7 +2537,7 @@
       if (state.shareMode === 'poll') {
         const link = document.getElementById('share-link-input')?.value;
         closeModal('share-modal');
-        if (link) window.open(link, '_blank');
+        if (link) safeOpenUrl(link);
       } else {
         openSurveyRunner(state.shareSurveyId);
         closeModal('share-modal');
@@ -2505,11 +2584,11 @@
       const text = `👑 *SNI Survey Pro*\n${isPoll ? '📊' : '📋'} *${cleanTitle}*\n\n${isPoll ? 'Tap to cast your live vote:' : 'Tap to complete this survey:'}\n${link}`;
       if (navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)) {
         navigator.share({ title: `SNI Survey Pro — ${cleanTitle}`, text: `👑 SNI Survey Pro\n${cleanTitle}`, url: link }).catch(() => {
-          window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+          window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
         });
         return;
       }
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
     }
 
     function openSurveyRunner(surveyId, isPreview = false) {
@@ -2582,26 +2661,33 @@
       if (q.type === 'email') return `${helper}<input data-qid="${q.id}" type="email" placeholder="${ph || 'name@example.com'}" class="${cls}" />`;
       if (q.type === 'phone') return `${helper}<input data-qid="${q.id}" type="tel" placeholder="${ph || '+91 98765 43210'}" class="${cls}" />`;
       if (q.type === 'website') return `${helper}<input data-qid="${q.id}" type="url" placeholder="${ph || 'https://...'}" class="${cls}" />`;
-      if (q.type === 'file_upload') return `${helper}<input data-qid="${q.id}" type="file" class="${cls}" />`;
+      if (q.type === 'file_upload') return `${helper}<input data-qid="${esc(q.id)}" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.txt" onchange="validateUploadedFile(this)" class="${cls}" /><div class="text-[10px] text-slate-400 mt-1">Allowed: PDF, PNG, JPG, WEBP, DOC, DOCX, TXT (max 5 MB). Executables, HTML &amp; SVG blocked.</div>`;
       return `${helper}<input data-qid="${q.id}" type="text" class="${cls}" placeholder="${ph || 'Enter answer...'}" />`;
     }
 
     function submitRunnerResponse() {
+      if (!checkRateLimit('runner_submit', 3, 60000)) {
+        return showToast('Too many submissions. Please wait a minute and try again.', 'warning');
+      }
       const s = state.surveys.find(i => i.id === state.runnerSurveyId);
       if (!s) return;
       const answers = {};
-      s.questions.forEach(q => {
+      for (const q of s.questions) {
         const els = document.querySelectorAll(`#runner-body [data-qid="${q.id}"]`);
-        if (!els.length) return;
+        if (!els.length) continue;
         if (els[0].type === 'radio') {
           const checked = [...els].find(e => e.checked);
           answers[q.id] = checked ? checked.value : '';
         } else if (els[0].type === 'checkbox') {
           answers[q.id] = [...els].filter(e => e.checked).map(e => e.value).join(', ');
+        } else if (els[0].type === 'file') {
+          const check = validateUploadedFile(els[0]);
+          if (!check.ok) return;
+          answers[q.id] = check.value;
         } else {
-          answers[q.id] = els[0].value || '';
+          answers[q.id] = String(els[0].value || '').slice(0, 5000);
         }
-      });
+      }
 
       const respNameEl = document.getElementById('runner-respondent-name');
       const newResp = {
@@ -2774,10 +2860,10 @@
                   const daysLeft = r.deletedAt ? Math.max(1, Math.ceil((TRASH_RETENTION_MS - (Date.now() - r.deletedAt)) / (24 * 60 * 60 * 1000))) : 30;
                   return `
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <td class="px-4 py-3 font-semibold text-brand-900 dark:text-white">${r.respondentName}${r.respondentEmail && r.respondentEmail !== r.respondentName ? `<div class="text-[11px] text-slate-400 font-normal">${r.respondentEmail}</div>` : ''}</td>
-                      <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">${s?.title || r.surveyId}</td>
-                      <td class="px-4 py-3 text-xs ${isTrash ? 'text-rose-600 font-bold' : 'text-slate-500'} whitespace-nowrap">${isTrash ? `${daysLeft} days left` : getDisplayTimestamp(r)}</td>
-                      <td class="px-4 py-3 text-xs text-slate-500 truncate max-w-[200px]">${preview}</td>
+                      <td class="px-4 py-3 font-semibold text-brand-900 dark:text-white">${esc(r.respondentName)}${r.respondentEmail && r.respondentEmail !== r.respondentName ? `<div class="text-[11px] text-slate-400 font-normal">${esc(r.respondentEmail)}</div>` : ''}</td>
+                      <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">${esc(s?.title || r.surveyId)}</td>
+                      <td class="px-4 py-3 text-xs ${isTrash ? 'text-rose-600 font-bold' : 'text-slate-500'} whitespace-nowrap">${isTrash ? `${daysLeft} days left` : esc(getDisplayTimestamp(r))}</td>
+                      <td class="px-4 py-3 text-xs text-slate-500 truncate max-w-[200px]">${esc(preview)}</td>
                       <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
                         ${isTrash ? `
                           <button onclick="restoreResponseFromTrash('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100"><i class="fa-solid fa-rotate-left mr-1"></i>Restore</button>
@@ -2805,12 +2891,12 @@
       if (!r) return;
       document.getElementById('response-detail-body').innerHTML = `
         <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 flex flex-wrap justify-between gap-2 text-xs">
-          <span><strong>Respondent:</strong> ${r.respondentName}${r.respondentEmail && r.respondentEmail !== r.respondentName ? ` <span class="text-slate-400">(${r.respondentEmail})</span>` : ''}</span>
-          <span><strong>Date &amp; Time:</strong> ${getDisplayTimestamp(r)}</span>
+          <span><strong>Respondent:</strong> ${esc(r.respondentName)}${r.respondentEmail && r.respondentEmail !== r.respondentName ? ` <span class="text-slate-400">(${esc(r.respondentEmail)})</span>` : ''}</span>
+          <span><strong>Date &amp; Time:</strong> ${esc(getDisplayTimestamp(r))}</span>
         </div>
-        ${Object.entries(r.answers).map(([qid, val]) => {
+        ${Object.entries(r.answers || {}).map(([qid, val]) => {
           const q = s?.questions.find(i => i.id === qid);
-          return `<div class="p-3 rounded-xl border border-slate-100 dark:border-slate-800"><div class="text-xs font-semibold text-slate-500 mb-1">${q?.title || qid}</div><div class="text-sm font-medium">${val || '—'}</div></div>`;
+          return `<div class="p-3 rounded-xl border border-slate-100 dark:border-slate-800"><div class="text-xs font-semibold text-slate-500 mb-1">${esc(q?.title || qid)}</div><div class="text-sm font-medium">${esc(val || '—')}</div></div>`;
         }).join('')}
       `;
       document.getElementById('btn-gen-cert-from-modal').onclick = () => { closeModal('response-detail-modal'); printCertificate(resId); };
@@ -2820,33 +2906,42 @@
     }
 
     function exportCSV() {
-      const rows = [['Response ID', 'Survey', 'Respondent', 'Date', 'Answers']];
+      const rows = [['Response ID', 'Survey', 'Respondent', 'Email', 'Date', 'Answers']];
       state.responses.forEach(r => {
         const s = state.surveys.find(i => i.id === r.surveyId);
-        rows.push([r.id, s?.title || r.surveyId, r.respondentName, r.date, JSON.stringify(r.answers).replace(/"/g, '""')]);
+        rows.push([
+          sanitizeSpreadsheetCell(r.id),
+          sanitizeSpreadsheetCell(s?.title || r.surveyId),
+          sanitizeSpreadsheetCell(r.respondentName),
+          sanitizeSpreadsheetCell(r.respondentEmail || ''),
+          sanitizeSpreadsheetCell(getDisplayTimestamp(r)),
+          sanitizeSpreadsheetCell(JSON.stringify(r.answers || {}))
+        ]);
       });
-      const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+      const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'snisurvey-responses.csv';
       a.click();
-      showToast('CSV exported successfully!', 'success');
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      showToast('CSV exported safely (formula-injection protected)!', 'success');
     }
 
     function exportExcel() {
       const data = state.responses.map(r => ({
-        ID: r.id,
-        Survey: state.surveys.find(i => i.id === r.surveyId)?.title || r.surveyId,
-        Respondent: r.respondentName,
-        Date: r.date,
-        Answers: JSON.stringify(r.answers)
+        ID: sanitizeSpreadsheetCell(r.id),
+        Survey: sanitizeSpreadsheetCell(state.surveys.find(i => i.id === r.surveyId)?.title || r.surveyId),
+        Respondent: sanitizeSpreadsheetCell(r.respondentName),
+        Email: sanitizeSpreadsheetCell(r.respondentEmail || ''),
+        Date: sanitizeSpreadsheetCell(getDisplayTimestamp(r)),
+        Answers: sanitizeSpreadsheetCell(JSON.stringify(r.answers || {}))
       }));
       const ws = XLSX.utils.json_to_sheet(data);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Responses');
       XLSX.writeFile(wb, 'snisurvey-responses.xlsx');
-      showToast('Excel (.xlsx) file downloaded!', 'success');
+      showToast('Excel (.xlsx) downloaded safely!', 'success');
     }
 
     function printPDFReport() {
@@ -2854,12 +2949,12 @@
       printArea.innerHTML = `
         <div style="font-family:Inter,sans-serif; padding:24px;">
           <h1 style="color:#0f2557; margin:0;">SNI Survey Pro — Executive Report</h1>
-          <p style="color:#64748b; font-size:12px;">Generated on ${new Date().toLocaleDateString()} • Total Responses: ${state.responses.length}</p>
+          <p style="color:#64748b; font-size:12px;">Generated on ${esc(new Date().toLocaleDateString())} • Total Responses: ${state.responses.length}</p>
           <hr style="border:1px solid #d4af37; margin:16px 0;" />
           <table style="width:100%; border-collapse:collapse; font-size:12px;">
             <thead><tr style="background:#0f2557; color:#fff;"><th style="padding:8px; text-align:left;">Respondent</th><th style="padding:8px; text-align:left;">Survey</th><th style="padding:8px; text-align:left;">Date</th><th style="padding:8px; text-align:left;">Summary</th></tr></thead>
             <tbody>
-              ${state.responses.map(r => `<tr><td style="padding:8px; border-bottom:1px solid #e2e8f0;">${r.respondentName}</td><td style="padding:8px; border-bottom:1px solid #e2e8f0;">${state.surveys.find(s => s.id === r.surveyId)?.title || ''}</td><td style="padding:8px; border-bottom:1px solid #e2e8f0;">${r.date}</td><td style="padding:8px; border-bottom:1px solid #e2e8f0;">${Object.values(r.answers).join(' | ')}</td></tr>`).join('')}
+              ${state.responses.map(r => `<tr><td style="padding:8px; border-bottom:1px solid #e2e8f0;">${esc(r.respondentName)}</td><td style="padding:8px; border-bottom:1px solid #e2e8f0;">${esc(state.surveys.find(s => s.id === r.surveyId)?.title || '')}</td><td style="padding:8px; border-bottom:1px solid #e2e8f0;">${esc(getDisplayTimestamp(r))}</td><td style="padding:8px; border-bottom:1px solid #e2e8f0;">${esc(Object.values(r.answers || {}).join(' | '))}</td></tr>`).join('')}
             </tbody>
           </table>
         </div>
@@ -3164,10 +3259,10 @@
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-7 h-7 rounded-full bg-brand-900 text-gold-400 text-xs font-bold flex items-center justify-center shrink-0">${i + 1}</div>
               <div class="min-w-0">
-                <div class="text-xs sm:text-sm font-bold text-brand-900 dark:text-white truncate">${m.name}</div>
-                ${m.email && m.email !== m.name ? `<div class="text-[11px] text-slate-500 truncate">${m.email}</div>` : ''}
-                ${m.answer ? `<div class="text-[11px] text-brand-700 dark:text-gold-300 font-semibold mt-0.5 truncate">${m.answer}</div>` : ''}
-                <div class="text-[10px] text-slate-400 mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${m.date}</div>
+                <div class="text-xs sm:text-sm font-bold text-brand-900 dark:text-white truncate">${esc(m.name)}</div>
+                ${m.email && m.email !== m.name ? `<div class="text-[11px] text-slate-500 truncate">${esc(m.email)}</div>` : ''}
+                ${m.answer ? `<div class="text-[11px] text-brand-700 dark:text-gold-300 font-semibold mt-0.5 truncate">${esc(m.answer)}</div>` : ''}
+                <div class="text-[10px] text-slate-400 mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${esc(m.date)}</div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -3228,14 +3323,14 @@
       const s = state.surveys.find(i => i.id === surveyId);
       if (!s) return;
       const list = state.responses.filter(r => r.surveyId === surveyId);
-      const headers = ['Respondent', 'Email', 'Date', ...s.questions.map((q, i) => `Q${i + 1}: ${q.title}`)];
+      const headers = ['Respondent', 'Email', 'Date', ...s.questions.map((q, i) => `Q${i + 1}: ${q.title}`)].map(sanitizeSpreadsheetCell);
       const rows = [headers];
       list.forEach(r => {
         rows.push([
-          r.respondentName || 'Anonymous',
-          r.respondentEmail || '',
-          r.date || '',
-          ...s.questions.map(q => String((r.answers && r.answers[q.id]) || '').replace(/"/g, '""'))
+          sanitizeSpreadsheetCell(r.respondentName || 'Anonymous'),
+          sanitizeSpreadsheetCell(r.respondentEmail || ''),
+          sanitizeSpreadsheetCell(getDisplayTimestamp(r)),
+          ...s.questions.map(q => sanitizeSpreadsheetCell((r.answers && r.answers[q.id]) || ''))
         ]);
       });
       const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -3244,7 +3339,8 @@
       a.href = URL.createObjectURL(blob);
       a.download = `${s.title.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}_analytics.csv`;
       a.click();
-      showToast('Survey CSV exported!', 'success');
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      showToast('Survey CSV exported safely!', 'success');
     }
 
     function exportSurveyExcel(surveyId) {
@@ -3252,15 +3348,19 @@
       if (!s) return;
       const list = state.responses.filter(r => r.surveyId === surveyId);
       const data = list.map(r => {
-        const row = { Respondent: r.respondentName || 'Anonymous', Email: r.respondentEmail || '', Date: r.date || '' };
-        s.questions.forEach((q, i) => { row[`Q${i + 1}: ${q.title}`] = (r.answers && r.answers[q.id]) || ''; });
+        const row = {
+          Respondent: sanitizeSpreadsheetCell(r.respondentName || 'Anonymous'),
+          Email: sanitizeSpreadsheetCell(r.respondentEmail || ''),
+          Date: sanitizeSpreadsheetCell(getDisplayTimestamp(r))
+        };
+        s.questions.forEach((q, i) => { row[sanitizeSpreadsheetCell(`Q${i + 1}: ${q.title}`)] = sanitizeSpreadsheetCell((r.answers && r.answers[q.id]) || ''); });
         return row;
       });
       const ws = XLSX.utils.json_to_sheet(data.length ? data : [{ Notice: 'No responses yet' }]);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Survey Data');
       XLSX.writeFile(wb, `${s.title.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}_analytics.xlsx`);
-      showToast('Survey Excel (.xlsx) downloaded!', 'success');
+      showToast('Survey Excel (.xlsx) downloaded safely!', 'success');
     }
 
     function renderAnalytics(el) {
@@ -3290,7 +3390,7 @@
               </div>
               <div class="flex items-center gap-2 flex-wrap">
                 <select onchange="openSurveyDashboard(this.value)" class="text-base sm:text-lg font-extrabold rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white px-3 py-1.5 outline-none cursor-pointer">
-                  ${state.surveys.map(s => `<option value="${s.id}" ${s.id === survey.id ? 'selected' : ''} class="text-slate-900">${s.title}</option>`).join('')}
+                  ${state.surveys.map(s => `<option value="${esc(s.id)}" ${s.id === survey.id ? 'selected' : ''} class="text-slate-900">${esc(s.title)}</option>`).join('')}
                 </select>
               </div>
             </div>
@@ -3366,7 +3466,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <div>
                       <span class="text-[10px] font-bold uppercase tracking-wider text-gold-600">Q${qi + 1} • ${QUESTION_TYPES.find(t => t.id === q.type)?.label || q.type}</span>
-                      <h4 class="font-bold text-sm sm:text-base text-brand-900 dark:text-white mt-0.5">${q.title}</h4>
+                      <h4 class="font-bold text-sm sm:text-base text-brand-900 dark:text-white mt-0.5">${esc(q.title)}</h4>
                     </div>
                     <button onclick="showQuestionMembers('${survey.id}', '${q.id}')" class="text-xs font-bold text-brand-700 dark:text-gold-400 hover:underline shrink-0 cursor-pointer" title="Click to view who answered">${vals.length} / ${resCount} answered <i class="fa-solid fa-users text-[10px] ml-0.5"></i></button>
                   </div>
@@ -3374,12 +3474,12 @@
                   ${!isTextOnly && vals.length > 0 && topItem ? `
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                       <button onclick="showOptionMembers('${survey.id}', '${q.id}', '${encodeURIComponent(topItem[0])}')" class="w-full text-left p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 hover:border-emerald-500 flex items-center justify-between gap-2 transition cursor-pointer" title="Click to see who selected this">
-                        <div class="truncate"><span class="font-extrabold text-emerald-700 dark:text-emerald-300">🏆 Highest:</span> <span class="font-semibold text-slate-800 dark:text-slate-100">${topItem[0]}</span></div>
+                        <div class="truncate"><span class="font-extrabold text-emerald-700 dark:text-emerald-300">🏆 Highest:</span> <span class="font-semibold text-slate-800 dark:text-slate-100">${esc(topItem[0])}</span></div>
                         <span class="shrink-0 font-extrabold text-emerald-700 dark:text-emerald-300 underline decoration-dotted">${topItem[1]} ${topItem[1] === 1 ? 'member' : 'members'} (${Math.round((topItem[1] / vals.length) * 100)}%)</span>
                       </button>
                       ${lowItem ? `
                         <button onclick="showOptionMembers('${survey.id}', '${q.id}', '${encodeURIComponent(lowItem[0])}')" class="w-full text-left p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 hover:border-rose-500 flex items-center justify-between gap-2 transition cursor-pointer" title="Click to see who selected this">
-                          <div class="truncate"><span class="font-extrabold text-rose-700 dark:text-rose-300">📉 Lowest:</span> <span class="font-semibold text-slate-800 dark:text-slate-100">${lowItem[0]}</span></div>
+                          <div class="truncate"><span class="font-extrabold text-rose-700 dark:text-rose-300">📉 Lowest:</span> <span class="font-semibold text-slate-800 dark:text-slate-100">${esc(lowItem[0])}</span></div>
                           <span class="shrink-0 font-extrabold text-rose-700 dark:text-rose-300 underline decoration-dotted">${lowItem[1]} ${lowItem[1] === 1 ? 'member' : 'members'} (${Math.round((lowItem[1] / vals.length) * 100)}%)</span>
                         </button>
                       ` : ''}
@@ -3390,8 +3490,8 @@
                     <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
                       ${vals.map(v => `
                         <button onclick="viewResponseDetail('${v.id}')" class="w-full text-left p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 hover:bg-brand-50/60 dark:hover:bg-brand-950/40 border border-transparent hover:border-brand-300 text-xs transition cursor-pointer">
-                          <div class="font-medium text-slate-800 dark:text-slate-100">${v.val}</div>
-                          <div class="text-[10px] text-slate-400 mt-1">— <strong class="text-brand-700 dark:text-gold-300">${v.name}</strong> • ${v.date}</div>
+                          <div class="font-medium text-slate-800 dark:text-slate-100">${esc(v.val)}</div>
+                          <div class="text-[10px] text-slate-400 mt-1">— <strong class="text-brand-700 dark:text-gold-300">${esc(v.name)}</strong> • ${esc(v.date)}</div>
                         </button>
                       `).join('')}
                     </div>
@@ -3410,7 +3510,7 @@
                           <button onclick="showOptionMembers('${survey.id}', '${q.id}', '${encodeURIComponent(optLabel)}')" class="w-full text-left p-2 -mx-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70 transition cursor-pointer group" title="Click to view member list">
                             <div class="flex justify-between items-center gap-2 text-xs font-semibold mb-1">
                               <span class="text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                                <span class="group-hover:text-brand-700 dark:group-hover:text-gold-300">${optLabel}</span>
+                                <span class="group-hover:text-brand-700 dark:group-hover:text-gold-300">${esc(optLabel)}</span>
                                 ${isHighest ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Most</span>` : ''}
                                 ${isLowest ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-300">Least</span>` : ''}
                               </span>
@@ -3455,9 +3555,9 @@
                   <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     ${resList.map(r => `
                       <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                        <td class="px-4 py-3 font-semibold">${r.respondentName}${r.respondentEmail && r.respondentEmail !== r.respondentName ? `<div class="text-[10px] text-slate-400 font-normal">${r.respondentEmail}</div>` : ''}</td>
-                        <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${getDisplayTimestamp(r)}</td>
-                        <td class="px-4 py-3 text-slate-500 max-w-xs truncate">${Object.values(r.answers || {}).join(' • ')}</td>
+                        <td class="px-4 py-3 font-semibold">${esc(r.respondentName)}${r.respondentEmail && r.respondentEmail !== r.respondentName ? `<div class="text-[10px] text-slate-400 font-normal">${esc(r.respondentEmail)}</div>` : ''}</td>
+                        <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${esc(getDisplayTimestamp(r))}</td>
+                        <td class="px-4 py-3 text-slate-500 max-w-xs truncate">${esc(Object.values(r.answers || {}).join(' • '))}</td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                           <button onclick="viewResponseDetail('${r.id}')" class="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-gold-300 font-semibold mr-1">View</button>
                           <button onclick="printCertificate('${r.id}')" class="px-2.5 py-1 rounded-lg bg-gold-50 dark:bg-gold-900/30 text-gold-700 dark:text-gold-300 font-semibold mr-1"><i class="fa-solid fa-award"></i></button>
@@ -3614,7 +3714,7 @@
                         <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">${daysLeft} days left</span>
                         <span class="text-xs text-slate-400">${votes} votes</span>
                       </div>
-                      <h4 class="font-bold text-brand-900 dark:text-white">${poll.question}</h4>
+                      <h4 class="font-bold text-brand-900 dark:text-white">${esc(poll.question)}</h4>
                       <div class="flex gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                         <button onclick="restorePollFromTrash('${poll.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 rounded-lg"><i class="fa-solid fa-rotate-left mr-1"></i>Restore</button>
                         <button onclick="permanentlyDeletePoll('${poll.id}')" class="flex-1 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 text-xs font-bold py-2 rounded-lg"><i class="fa-solid fa-trash mr-1"></i>Delete Forever</button>
@@ -3644,14 +3744,14 @@
                         </button>
                       </div>
                     </div>
-                    <h4 class="font-bold text-brand-900 dark:text-white">${poll.question}</h4>
+                    <h4 class="font-bold text-brand-900 dark:text-white">${esc(poll.question)}</h4>
                     <div class="space-y-2.5">
                       ${poll.options.map((opt, oi) => {
                         const pct = poll.options.reduce((a, b) => a + b.votes, 0) ? Math.round((opt.votes / total) * 100) : 0;
                         return `
                           <button onclick="votePoll('${poll.id}', ${oi})" class="w-full text-left group">
                             <div class="flex justify-between text-xs font-semibold mb-1">
-                              <span class="group-hover:text-brand-700 dark:group-hover:text-gold-300">${opt.label}</span>
+                              <span class="group-hover:text-brand-700 dark:group-hover:text-gold-300">${esc(opt.label)}</span>
                               <span>${pct}% (${opt.votes})</span>
                             </div>
                             <div class="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -3674,9 +3774,9 @@
               ${publicSurveys.map(s => `
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
                   <div>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-gold-600">${s.category}</span>
-                    <h4 class="font-bold text-brand-900 dark:text-white mt-1">${s.title}</h4>
-                    <p class="text-xs text-slate-500 mt-1">${s.description}</p>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-gold-600">${esc(s.category)}</span>
+                    <h4 class="font-bold text-brand-900 dark:text-white mt-1">${esc(s.title)}</h4>
+                    <p class="text-xs text-slate-500 mt-1">${esc(s.description || '')}</p>
                   </div>
                   <button onclick="openSurveyRunner('${s.id}')" class="w-full bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold py-2 rounded-xl transition">Take Public Survey →</button>
                 </div>
@@ -3688,11 +3788,14 @@
     }
 
     function votePoll(pollId, optIdx) {
+      if (!checkRateLimit(`poll_vote_${pollId}`, 1, 5000)) {
+        return showToast('Please wait a moment before voting again.', 'warning');
+      }
       const p = state.polls.find(i => i.id === pollId);
-      if (!p) return;
+      if (!p || !p.options[optIdx]) return;
       p.options[optIdx].votes += 1;
       persistCloud();
-      showToast('Vote recorded anonymously & synced!', 'success');
+      showToast('Vote recorded & synced!', 'success');
       renderActiveTab();
     }
 
@@ -3788,27 +3891,32 @@
       if (u) { u.perms[perm] = val; persistCloud(); showToast(`Permission updated for ${u.name}`, 'info'); }
     }
 
-    // ==================== ADMIN & USER ACCESS CONTROL ====================
-    const ADMIN_EMAILS = ['admin11008@gmai.com', 'admin11008@gmail.com'];
+    // ==================== ADMIN & USER ACCESS CONTROL (STRICT FIREBASE AUTH) ====================
+    // Verified exact admin email only (typo domains removed). Server-side enforcement is in firestore.rules.
+    const ADMIN_EMAILS = ['admin11008@gmail.com'];
     function isAdminEmail(email) {
-      return ADMIN_EMAILS.includes(String(email || '').trim().toLowerCase());
+      const normalized = String(email || '').trim().toLowerCase();
+      if (!ADMIN_EMAILS.includes(normalized)) return false;
+      // Require Firebase Auth emailVerified flag when signed in via Firebase
+      if (window.signedInGoogleUser && window.signedInGoogleUser.email.trim().toLowerCase() === normalized) {
+        return Boolean(window.signedInGoogleUser.emailVerified);
+      }
+      return false;
     }
 
-    function loadSavedSession() {
-      try { return JSON.parse(localStorage.getItem('aurasurvey_session_v1') || 'null'); } catch { return null; }
-    }
-
-    window.activeSessionUser = loadSavedSession();
+    // Do NOT trust localStorage for authentication or admin role claims.
+    window.activeSessionUser = null;
+    try { localStorage.removeItem('aurasurvey_session_v1'); } catch {}
 
     window.setActiveSessionUser = function setActiveSessionUser(userObj, triggerRoute = true) {
-      if (!userObj || !userObj.email) {
+      if (!userObj || !userObj.email || !window.signedInGoogleUser) {
         window.activeSessionUser = null;
-        localStorage.removeItem('aurasurvey_session_v1');
+        state.currentUser = { name: 'Guest', email: '', role: 'Guest' };
       } else {
         const email = userObj.email.trim().toLowerCase();
-        const role = isAdminEmail(email) ? 'Admin' : 'Member';
-        window.activeSessionUser = { name: userObj.name || email.split('@')[0], email, role };
-        localStorage.setItem('aurasurvey_session_v1', JSON.stringify(window.activeSessionUser));
+        const verified = Boolean(window.signedInGoogleUser.emailVerified && window.signedInGoogleUser.email.trim().toLowerCase() === email);
+        const role = (verified && ADMIN_EMAILS.includes(email)) ? 'Admin' : 'Member';
+        window.activeSessionUser = { name: String(userObj.name || email.split('@')[0]).slice(0, 120), email, role, emailVerified: verified };
         state.currentUser = window.activeSessionUser;
         const nEl = document.getElementById('sidebar-user-name');
         const rEl = document.getElementById('sidebar-user-role');
@@ -3823,14 +3931,23 @@
 
     function openAuthModal() { openModal('auth-modal'); }
     async function handleGoogleSignIn() {
+      if (!checkRateLimit('google_signin', 5, 60000)) {
+        return showToast('Too many sign-in attempts. Please wait a minute.', 'warning');
+      }
       window._suppressNextResumeIntro = true;
       try {
         const user = await window.firebaseGoogleSignIn();
-        setActiveSessionUser({ name: user.displayName || user.email.split('@')[0], email: user.email });
+        window.signedInGoogleUser = {
+          uid: user.uid,
+          email: user.email || '',
+          emailVerified: Boolean(user.emailVerified),
+          name: user.displayName || user.email?.split('@')[0] || 'User'
+        };
+        setActiveSessionUser(window.signedInGoogleUser);
         closeModal('auth-modal');
-        showToast(`Signed in as ${user.email}`, 'success');
+        showToast('Signed in successfully!', 'success');
       } catch {
-        showToast('Google Sign-In cancelled or popup blocked', 'warning');
+        showToast('Sign-in could not be completed. Please try again.', 'warning');
       } finally {
         setTimeout(() => { window._suppressNextResumeIntro = false; }, 1200);
       }
@@ -3838,17 +3955,13 @@
     function handleAuthAction(type) {
       if (type === 'signout') {
         if (typeof window.firebaseSignOut === 'function') window.firebaseSignOut();
+        window.signedInGoogleUser = null;
         setActiveSessionUser(null);
         closeModal('auth-modal');
-        showToast('Signed out', 'info');
+        showToast('Signed out securely', 'info');
         return;
       }
-      const name = document.getElementById('auth-name').value.trim();
-      const email = document.getElementById('auth-email').value.trim();
-      if (!email || !email.includes('@')) return showToast('Please enter a valid email address', 'warning');
-      setActiveSessionUser({ name: name || email.split('@')[0], email });
-      closeModal('auth-modal');
-      showToast(`Signed in as ${email}`, 'success');
+      showToast('Please use verified Google Sign-In.', 'warning');
     }
 
     // ==================== 9. SETTINGS ====================
@@ -3978,7 +4091,7 @@
         return;
       }
 
-      // 3. Logged in as Admin (Admin11008@gmai.com / admin11008@gmail.com)
+      // 3. Logged in as verified Admin (admin11008@gmail.com)
       if (isAdminEmail(user.email) && !window.publicResultId && !window.publicPollResultId) {
         page.classList.add('hidden');
         shell.classList.remove('hidden');
@@ -4104,36 +4217,23 @@
             <img src="sni-pro-icon-192.png" alt="SNI Survey" class="w-14 h-14 mx-auto rounded-2xl shadow-md mb-3 border border-gold-400/40" />
             <h1 class="text-xl font-extrabold text-brand-900 dark:text-white">SNI Survey <span class="text-gold-500">Pro</span></h1>
             <p class="text-xs text-slate-500 mt-1">
-              ${isForResult ? 'Sign in to view the shared survey results & save them to your account' : 'Sign in with your account to continue'}
+              ${isForResult ? 'Sign in with Google to view the shared survey results' : 'Sign in with your verified Google account to continue'}
             </p>
           </div>
           <div class="space-y-3">
-            <button onclick="handleGoogleSignIn()" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-2 shadow-xs">
-              <i class="fa-brands fa-google text-brand-600"></i> Continue with Google
+            <button onclick="handleGoogleSignIn()" class="w-full bg-gradient-to-r from-brand-800 to-brand-950 hover:from-brand-700 hover:to-brand-900 text-white font-bold py-3 rounded-xl text-sm border border-gold-400/50 transition flex items-center justify-center gap-2 shadow-sm">
+              <i class="fa-brands fa-google text-gold-400"></i> Continue with Google
             </button>
-            <div class="text-center text-[11px] text-slate-400 font-semibold">— OR SIGN IN WITH EMAIL —</div>
-            <div>
-              <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Email Address</label>
-              <input id="gate-email" type="email" placeholder="yourname@gmail.com" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
-            </div>
-            <div>
-              <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Your Name (Optional)</label>
-              <input id="gate-name" type="text" placeholder="Your Name" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
-            </div>
-            <button onclick="submitGateLogin()" class="w-full bg-gradient-to-r from-brand-800 to-brand-950 hover:from-brand-700 hover:to-brand-900 text-white font-bold py-2.5 rounded-xl text-sm border border-gold-400/50 transition">
-              Sign In
-            </button>
+            <p class="text-[11px] text-center text-slate-400">
+              <i class="fa-solid fa-shield-halved text-emerald-500 mr-1"></i>Protected by Firebase Google Authentication
+            </p>
           </div>
         </div>
       `;
     }
 
     window.submitGateLogin = function submitGateLogin() {
-      const email = (document.getElementById('gate-email')?.value || '').trim();
-      const name = (document.getElementById('gate-name')?.value || '').trim();
-      if (!email || !email.includes('@')) return showToast('Please enter a valid email address', 'warning');
-      setActiveSessionUser({ name: name || email.split('@')[0], email });
-      showToast(`Welcome, ${email}!`, 'success');
+      showToast('Please sign in with Google.', 'warning');
     };
 
     function renderUserPersonalPortal(user) {
@@ -4171,8 +4271,8 @@
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-gold-500 text-brand-950 font-bold flex items-center justify-center">${user.name.charAt(0).toUpperCase()}</div>
               <div>
-                <div class="font-bold text-base">${user.name}</div>
-                <div class="text-xs text-blue-200">${user.email}</div>
+                <div class="font-bold text-base">${esc(user.name)}</div>
+                <div class="text-xs text-blue-200">${esc(user.email)}</div>
               </div>
             </div>
             <div class="flex items-center gap-2">
@@ -4211,9 +4311,9 @@
                         <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
                           <div>
                             <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Live Poll • ${votes} Votes</span>
-                            <h4 class="font-bold text-brand-900 dark:text-white text-base mt-1">${p.question}</h4>
+                            <h4 class="font-bold text-brand-900 dark:text-white text-base mt-1">${esc(p.question)}</h4>
                           </div>
-                          <button onclick="state.userViewingResultId='${entry.key}'; localStorage.setItem('sni_user_result_id_v1','${entry.key}'); routeAppView();" class="w-full bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold py-2.5 rounded-xl">
+                          <button onclick="state.userViewingResultId='${esc(entry.key)}'; localStorage.setItem('sni_user_result_id_v1','${esc(entry.key)}'); routeAppView();" class="w-full bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold py-2.5 rounded-xl">
                             <i class="fa-solid fa-eye text-gold-400 mr-1.5"></i>View Poll Results
                           </button>
                         </div>
@@ -4225,8 +4325,8 @@
                       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
                         <div>
                           <span class="text-[10px] font-bold uppercase tracking-wider text-gold-600">Shared by Admin • ${cnt} Responses</span>
-                          <h4 class="font-bold text-brand-900 dark:text-white text-base mt-1">${sv.title}</h4>
-                          <p class="text-xs text-slate-500 mt-1">${sv.description || ''}</p>
+                          <h4 class="font-bold text-brand-900 dark:text-white text-base mt-1">${esc(sv.title)}</h4>
+                          <p class="text-xs text-slate-500 mt-1">${esc(sv.description || '')}</p>
                         </div>
                         <button onclick="state.userViewingResultId='${sv.id}'; localStorage.setItem('sni_user_result_id_v1','${sv.id}'); routeAppView();" class="w-full bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold py-2.5 rounded-xl">
                           <i class="fa-solid fa-eye text-gold-400 mr-1.5"></i>View Survey Results
@@ -4251,15 +4351,15 @@
                       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
                           <div>
-                            <h4 class="font-bold text-brand-900 dark:text-white">${sv?.title || r.surveyId}</h4>
-                            <span class="text-xs text-slate-400">Submitted on ${r.date} as ${r.respondentName}</span>
+                            <h4 class="font-bold text-brand-900 dark:text-white">${esc(sv?.title || r.surveyId)}</h4>
+                            <span class="text-xs text-slate-400">Submitted on ${esc(getDisplayTimestamp(r))} as ${esc(r.respondentName)}</span>
                           </div>
-                          <button onclick="printCertificate('${r.id}')" class="bg-gold-500 hover:bg-gold-600 text-brand-950 font-bold text-xs px-3 py-1.5 rounded-lg"><i class="fa-solid fa-award mr-1"></i>Certificate</button>
+                          <button onclick="printCertificate('${esc(r.id)}')" class="bg-gold-500 hover:bg-gold-600 text-brand-950 font-bold text-xs px-3 py-1.5 rounded-lg"><i class="fa-solid fa-award mr-1"></i>Certificate</button>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                           ${Object.entries(r.answers || {}).map(([qid, val]) => {
                             const q = sv?.questions?.find(item => item.id === qid);
-                            return `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-slate-400 font-semibold">${q?.title || qid}</div><div class="font-bold text-slate-800 dark:text-white mt-0.5">${val || '—'}</div></div>`;
+                            return `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-slate-400 font-semibold">${esc(q?.title || qid)}</div><div class="font-bold text-slate-800 dark:text-white mt-0.5">${esc(val || '—')}</div></div>`;
                           }).join('')}
                         </div>
                       </div>
@@ -4314,7 +4414,7 @@
                       <tr><th class="px-3 py-2">Voter</th><th class="px-3 py-2">Selected Option</th><th class="px-3 py-2">Date</th></tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                      ${log.map(v => `<tr><td class="px-3 py-2 font-semibold">${v.voter}</td><td class="px-3 py-2">${v.option}</td><td class="px-3 py-2 text-slate-400">${v.date}</td></tr>`).join('')}
+                      ${log.map(v => `<tr><td class="px-3 py-2 font-semibold">${esc(v.voter)}</td><td class="px-3 py-2">${esc(v.option)}</td><td class="px-3 py-2 text-slate-400">${esc(v.date)}</td></tr>`).join('')}
                     </tbody>
                   </table>
                 </div>
@@ -4352,15 +4452,15 @@
                   <tr>
                     <th class="px-4 py-3">Respondent</th>
                     <th class="px-4 py-3">Date</th>
-                    ${(sv.questions || []).map((q, i) => `<th class="px-4 py-3">Q${i + 1}: ${q.title}</th>`).join('')}
+                    ${(sv.questions || []).map((q, i) => `<th class="px-4 py-3">Q${i + 1}: ${esc(q.title)}</th>`).join('')}
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                   ${resList.map(r => `
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                      <td class="px-4 py-3 font-bold text-brand-900 dark:text-white whitespace-nowrap">${r.respondentName}</td>
-                      <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${r.date}</td>
-                      ${(sv.questions || []).map(q => `<td class="px-4 py-3 text-slate-700 dark:text-slate-200">${r.answers?.[q.id] || '—'}</td>`).join('')}
+                      <td class="px-4 py-3 font-bold text-brand-900 dark:text-white whitespace-nowrap">${esc(r.respondentName)}</td>
+                      <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${esc(getDisplayTimestamp(r))}</td>
+                      ${(sv.questions || []).map(q => `<td class="px-4 py-3 text-slate-700 dark:text-slate-200">${esc(r.answers?.[q.id] || '—')}</td>`).join('')}
                     </tr>
                   `).join('')}
                 </tbody>
@@ -4478,6 +4578,9 @@
     };
 
     window.submitPublicSurvey = function submitPublicSurvey(surveyId) {
+      if (window.publicSurveySubmitted || !checkRateLimit(`public_submit_${surveyId}`, 3, 60000)) {
+        return showToast('Please wait a moment before submitting again.', 'warning');
+      }
       const s = state.surveys.find(i => i.id === surveyId);
       if (!s) return;
 
@@ -4486,7 +4589,7 @@
       const emailEl = document.getElementById('public-respondent-email');
       if (!s.anonymous && !s.hideName && !autoIdentity) {
         if (nameEl && !nameEl.value.trim()) return showToast('Please enter your name before submitting.', 'warning');
-        if (emailEl && (!emailEl.value.trim() || !emailEl.value.includes('@'))) return showToast('Please enter a valid Gmail / email address.', 'warning');
+        if (emailEl && (!emailEl.value.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailEl.value.trim()))) return showToast('Please enter a valid Gmail / email address.', 'warning');
       }
 
       const answers = {};
@@ -4499,8 +4602,12 @@
           val = checked ? checked.value : '';
         } else if (els.length && els[0].type === 'checkbox') {
           val = [...els].filter(e => e.checked).map(e => e.value).join(', ');
+        } else if (els.length && els[0].type === 'file') {
+          const check = validateUploadedFile(els[0]);
+          if (!check.ok) return;
+          val = check.value;
         } else if (els[0]) {
-          val = els[0].value || '';
+          val = String(els[0].value || '').slice(0, 5000);
         }
         if (q.required && !String(val).trim()) {
           return showToast(`Please answer required question: "${q.title}"`, 'warning');

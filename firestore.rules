@@ -1,30 +1,208 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Shared Firebase Project: sni-org-in
+    //
+    // Preserved Collections (shared apps on sni-org-in):
+    // - /artifacts/{appId}/public/data/schedules/{scheduleId}
+    // - /artifacts/{appId}/public/data/subjects/{subjectId}
+    // - /artifacts/{appId}/public/data/categories/{categoryId}
+    // - /artifacts/{appId}/public/data/tableSettings/{settingId}
+    //     Read: authenticated users. Write: admin only.
+    //
+    // - /videos/{videoId}
+    //     Fields:
+    //       - title: string (required, 1..160 chars)
+    //       - category: string (required, 1..50 chars)
+    //       - videoUrl: string (required, https://..., <= 2048 chars)
+    //       - coverUrl: string (required, '' or https://..., <= 2048 chars)
+    //       - createdAt: timestamp (required, == request.time on create, immutable on update)
+    //     Read: public (intentionally preserved for shared video app). Write: admin only.
+    //
+    // SNI Survey Pro Collections:
+    // - /survey_attendance_data/{docId}
+    //     Legacy monolithic state (e.g., aurasurvey_pro_state) containing sensitive
+    //     users, responses, surveys, and polls. Strictly admin-only (no recursive wildcard).
+    //
+    // - /public_survey_meta/{surveyId}
+    //     Non-PII metadata only (never store respondent answers, emails, or user lists).
+    //     Fields:
+    //       - isPublic: bool (required)
+    //       - id: string (optional, 0..80 chars)
+    //       - title: string (optional, 0..200 chars)
+    //       - question: string (optional, 0..300 chars)
+    //       - description: string (optional, 0..500 chars)
+    //       - kind: string (optional, enum: 'survey' | 'poll')
+    //       - status: string (optional, enum: 'draft' | 'active' | 'closed' | 'archived')
+    //       - ogImageUrl: string (optional, '' or https://..., <= 2048 chars)
+    //       - createdAt: timestamp (optional, == request.time on create, immutable on update)
+    //       - updatedAt: timestamp (optional)
+    //     Get: public (intentionally allowed for shared links / OG preview bots).
+    //     List: signed-in users, or unauthenticated queries constrained to isPublic == true.
+    //     Write: admin only.
+    //
+    // - /survey_submissions/{submissionId}
+    //     Fields:
+    //       - surveyId: string (required, 1..80 chars, safe ID pattern, immutable)
+    //       - answers: map (required, <= 100 entries)
+    //       - ownerUid: string (required, == request.auth.uid on create, immutable)
+    //       - createdAt: timestamp (required, == request.time on create, immutable)
+    //       - respondentName: string (optional, <= 200 chars; must be empty/omitted if isAnonymous == true)
+    //       - respondentEmail: string (optional, <= 200 chars, valid email or ''; must be empty/omitted if isAnonymous == true)
+    //       - isAnonymous: bool (optional)
+    //     Create: signed-in user for self only.
+    //     Read: admin, or owner when submission is not anonymous.
+    //     Update / Delete: admin only (update validates full schema & protects immutable fields).
+    //
+    // - /poll_votes/{voteId}
+    //     Document ID: '{pollId}_{voterUid}' (enforces one vote per authenticated user per poll)
+    //     Fields:
+    //       - pollId: string (required, 1..80 chars, safe ID pattern, immutable)
+    //       - optionIndex: int (required, 0..50)
+    //       - voterUid: string (required, == request.auth.uid on create, immutable)
+    //       - createdAt: timestamp (required, == request.time on create, immutable)
+    //     Create: signed-in user for self only with deterministic voteId.
+    //     Read: admin, or voter who owns the vote.
+    //     Update / Delete: admin only (update validates full schema & protects immutable fields).
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
     function signedIn() {
       return request.auth != null;
     }
 
+    // Trusted authority only: UID allowlist + verified Firebase Auth email claim
     function isAdmin() {
-      return signedIn() && request.auth.uid == '6NguI1ON0Dg95qeJNeXnbw2aRyX2';
+      return signedIn() && (
+        request.auth.uid == '6NguI1ON0Dg95qeJNeXnbw2aRyX2' ||
+        (
+          request.auth.token.get('email_verified', false) == true &&
+          request.auth.token.get('email', '') == 'admin11008@gmail.com'
+        )
+      );
     }
 
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function isNonEmptyString(value, maxLen) {
+      return value is string && value.size() > 0 && value.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isSafeId(value) {
+      return isNonEmptyString(value, 80) && value.matches('^[a-zA-Z0-9_-]{1,80}$');
+    }
+
+    function isHttpsUrl(url, maxLen) {
+      return url is string && url.size() <= maxLen && url.matches('^https://.+');
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 200
+        && email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators (called in both create and update rules)
+    // ===============================================================
+
     function isValidVideo(data) {
-      return data.keys().hasOnly(['title', 'category', 'videoUrl', 'coverUrl', 'createdAt'])
-        && data.keys().hasAll(['title', 'category', 'videoUrl', 'coverUrl', 'createdAt'])
-        && data.title is string
-        && data.title.size() > 0
-        && data.title.size() <= 160
-        && data.category is string
-        && data.category.size() > 0
-        && data.category.size() <= 50
-        && data.videoUrl is string
-        && data.videoUrl.size() <= 2048
-        && data.videoUrl.matches('https://.+')
+      return hasOnlyAllowedFields(data, ['title', 'category', 'videoUrl', 'coverUrl', 'createdAt'])
+        && hasRequiredFields(data, ['title', 'category', 'videoUrl', 'coverUrl', 'createdAt'])
+        && isNonEmptyString(data.title, 160)
+        && isNonEmptyString(data.category, 50)
+        && isHttpsUrl(data.videoUrl, 2048)
         && data.coverUrl is string
         && data.coverUrl.size() <= 2048
-        && (data.coverUrl == '' || data.coverUrl.matches('https://.+'));
+        && (data.coverUrl == '' || data.coverUrl.matches('^https://.+'));
     }
+
+    function isValidSurveyMeta(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'title', 'question', 'description', 'kind',
+          'isPublic', 'status', 'ogImageUrl', 'createdAt', 'updatedAt'
+        ])
+        && hasRequiredFields(data, ['isPublic'])
+        && data.isPublic is bool
+        && isOptionalString(data, 'id', 80)
+        && isOptionalString(data, 'title', 200)
+        && isOptionalString(data, 'question', 300)
+        && isOptionalString(data, 'description', 500)
+        && (!('kind' in data) || data.kind in ['survey', 'poll'])
+        && (!('status' in data) || data.status in ['draft', 'active', 'closed', 'archived'])
+        && (!('ogImageUrl' in data) || data.ogImageUrl == '' || isHttpsUrl(data.ogImageUrl, 2048))
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidAnonymousFields(data) {
+      return !('isAnonymous' in data && data.isAnonymous == true) || (
+        (!('respondentName' in data) || data.respondentName == '')
+        && (!('respondentEmail' in data) || data.respondentEmail == '')
+      );
+    }
+
+    function isValidSubmission(data) {
+      return hasOnlyAllowedFields(data, [
+          'surveyId', 'respondentName', 'respondentEmail',
+          'isAnonymous', 'answers', 'ownerUid', 'createdAt'
+        ])
+        && hasRequiredFields(data, ['surveyId', 'answers', 'ownerUid', 'createdAt'])
+        && isSafeId(data.surveyId)
+        && isNonEmptyString(data.ownerUid, 128)
+        && data.createdAt is timestamp
+        && data.answers is map
+        && data.answers.size() <= 100
+        && isOptionalString(data, 'respondentName', 200)
+        && (
+          !('respondentEmail' in data)
+          || (
+            data.respondentEmail is string
+            && data.respondentEmail.size() <= 200
+            && (data.respondentEmail == '' || isValidEmail(data.respondentEmail))
+          )
+        )
+        && (!('isAnonymous' in data) || data.isAnonymous is bool)
+        && isValidAnonymousFields(data);
+    }
+
+    function isValidPollVote(data) {
+      return hasOnlyAllowedFields(data, ['pollId', 'optionIndex', 'voterUid', 'createdAt'])
+        && hasRequiredFields(data, ['pollId', 'optionIndex', 'voterUid', 'createdAt'])
+        && isSafeId(data.pollId)
+        && data.optionIndex is int
+        && data.optionIndex >= 0
+        && data.optionIndex <= 50
+        && isNonEmptyString(data.voterUid, 128)
+        && data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Shared Project Rules (sni-org-in) — Preserved
+    // ===============================================================
 
     match /artifacts/{appId}/public/data/schedules/{scheduleId} {
       allow read: if signedIn();
@@ -57,9 +235,70 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    match /survey_attendance_data/{document=**} {
-      allow read, write: if true;
+    // ===============================================================
+    // SNI Survey Pro — Hardened Rules
+    // ===============================================================
+
+    // Legacy monolithic state document (contains private users & responses).
+    // Strictly admin-only; no recursive wildcard open access.
+    match /survey_attendance_data/{docId} {
+      allow read, write: if isAdmin();
     }
+
+    // Non-PII public metadata for shared links & Open Graph preview bots.
+    // IMPORTANT: Never store emails, answers, or respondent PII in this collection.
+    match /public_survey_meta/{surveyId} {
+      allow get: if true;
+      allow list: if signedIn() || resource.data.isPublic == true;
+      allow create: if isAdmin()
+        && isValidSurveyMeta(request.resource.data)
+        && (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time);
+      allow update: if isAdmin()
+        && isValidSurveyMeta(request.resource.data)
+        && (
+          !('createdAt' in resource.data)
+          || ('createdAt' in request.resource.data && request.resource.data.createdAt == resource.data.createdAt)
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Individual survey responses — append-only for signed-in respondents.
+    match /survey_submissions/{submissionId} {
+      allow create: if signedIn()
+        && isValidSubmission(request.resource.data)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow read: if isAdmin()
+        || (
+          signedIn()
+          && resource.data.ownerUid == request.auth.uid
+          && (!('isAnonymous' in resource.data) || resource.data.isAnonymous != true)
+        );
+      allow update: if isAdmin()
+        && isValidSubmission(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerUid', 'surveyId', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Individual poll votes — deterministic ID '{pollId}_{uid}' prevents duplicate voting.
+    match /poll_votes/{voteId} {
+      allow create: if signedIn()
+        && isValidPollVote(request.resource.data)
+        && request.resource.data.voterUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && voteId == request.resource.data.pollId + '_' + request.auth.uid;
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.voterUid == request.auth.uid);
+      allow update: if isAdmin()
+        && isValidPollVote(request.resource.data)
+        && areImmutableFieldsUnchanged(['pollId', 'voterUid', 'createdAt'])
+        && voteId == resource.data.pollId + '_' + resource.data.voterUid;
+      allow delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // Explicit Default-Deny Fallback
+    // ===============================================================
 
     match /{document=**} {
       allow read, write: if false;

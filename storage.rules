@@ -1,0 +1,62 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.uid == '6NguI1ON0Dg95qeJNeXnbw2aRyX2' ||
+        (request.auth.token.email_verified == true && request.auth.token.email == 'admin11008@gmail.com')
+      );
+    }
+
+    function isAllowedUploadType() {
+      return request.resource.contentType.matches('image/(png|jpeg|webp)')
+        || request.resource.contentType == 'application/pdf'
+        || request.resource.contentType == 'text/plain'
+        || request.resource.contentType == 'application/msword'
+        || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    }
+
+    function isUnderMaxSize() {
+      // Strict 5 MB maximum upload size
+      return request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024;
+    }
+
+    function isSafeFileName(fileName) {
+      // Block executable extensions, HTML, SVG, JS, and path traversal characters
+      return fileName.size() <= 160
+        && !fileName.matches('.*\\.\\..*')
+        && !fileName.matches('(?i).*\\.(exe|bat|cmd|sh|php|phtml|js|mjs|ts|html|htm|svg|vbs|ps1|dll|jar|msi|apk|scr|zip|rar)$');
+    }
+
+    // Survey respondent file uploads: scoped to survey + uploader UID
+    match /survey_uploads/{surveyId}/{userId}/{fileName} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && isAllowedUploadType()
+        && isUnderMaxSize()
+        && isSafeFileName(fileName);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Admin branding assets (banners/icons): public read, admin write only
+    match /branding/{fileName} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.contentType.matches('image/(png|jpeg|webp)')
+        && isUnderMaxSize()
+        && isSafeFileName(fileName);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

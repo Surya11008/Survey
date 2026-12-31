@@ -1,0 +1,32 @@
+# Environment variables & local secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+
+# Service accounts, certificates & private keys
+*service-account*.json
+*serviceAccount*.json
+*firebase-admin*.json
+google-credentials.json
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Tooling & build caches
+.wrangler/
+.firebase/
+.vercel/
+node_modules/
+dist/
+build/
+coverage/
+*.log
+*.map
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sni-survey-pro-v5';
+const CACHE_NAME = 'sni-survey-pro-v6';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -14,6 +14,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  // Only intercept same-origin requests; never cache Firebase Auth, Firestore, or cross-origin APIs
+  if (reqUrl.origin !== self.location.origin) return;
   event.respondWith(
     fetch(event.request).catch(() => caches.match(event.request))
   );
